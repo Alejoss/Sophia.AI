@@ -103,7 +103,6 @@
     "notFound": "Node not found",
     "noContent": "This node has no attached content.",
     "mediaType": "Media type: {{type}}",
-    "description": "Node description",
     "quizFallback": "The node includes a quiz",
     "quizTitle": "Quiz: {{title}}",
     "quizHint": "Mark the node as completed to take the quiz.",

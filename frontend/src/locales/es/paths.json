@@ -103,7 +103,6 @@
     "notFound": "Nodo no encontrado",
     "noContent": "Este nodo no tiene contenido adjunto.",
     "mediaType": "Tipo de medio: {{type}}",
-    "description": "Descripción del Nodo",
     "quizFallback": "El nodo incluye un cuestionario",
     "quizTitle": "Cuestionario: {{title}}",
     "quizHint": "Marca el nodo como completado para realizar el cuestionario.",
