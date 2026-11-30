@@ -16,6 +16,8 @@ import {
 import { useTranslation } from 'react-i18next';
 import knowledgePathsApi from '../api/knowledgePathsApi';
 import ContentSelector from '../content/ContentSelector';
+import OptionalContentEditor from './OptionalContentEditor';
+import { optionalContentsToApi } from './optionalContentState';
 import { applyApiErrorsToForm } from '../utils/apiFormErrors';
 import i18n from '../i18n';
 
@@ -46,6 +48,8 @@ const NodeCreate = () => {
     const [loading, setLoading] = useState(true);
     const [isUploadingContent, setIsUploadingContent] = useState(false);
     const [hasPendingContent, setHasPendingContent] = useState(false);
+    const [optionalItems, setOptionalItems] = useState([]);
+    const [includeOptional, setIncludeOptional] = useState(false);
 
     const {
         register,
@@ -116,7 +120,11 @@ const NodeCreate = () => {
         setSubmitError('');
 
         try {
-            await knowledgePathsApi.addNode(pathId, formData);
+            const payload = { ...formData };
+            if (includeOptional) {
+                payload.optional_contents = optionalContentsToApi(optionalItems);
+            }
+            await knowledgePathsApi.addNode(pathId, payload);
             navigate(`/knowledge_path/${pathId}/edit`);
         } catch (err) {
             console.error('Error adding node:', err);
@@ -173,6 +181,14 @@ const NodeCreate = () => {
                         onUploadingChange={handleUploadingChange}
                         onPendingContentChange={setHasPendingContent}
                         optional={false}
+                    />
+
+                    <OptionalContentEditor
+                        items={optionalItems}
+                        onChange={(next) => {
+                            setOptionalItems(next);
+                            setIncludeOptional(true);
+                        }}
                     />
 
                     {errors.content_profile_id && (

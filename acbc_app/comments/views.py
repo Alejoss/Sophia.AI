@@ -906,6 +906,13 @@ class CommentRepliesView(APIView):
             )
             if denied is not None:
                 return denied
+            from knowledge_paths.services.optional_content import optional_content_reply_block
+            optional_block = optional_content_reply_block(request, parent_comment)
+            if optional_block is not None:
+                payload = {
+                    key: value for key, value in optional_block.items() if key != 'status'
+                }
+                return Response(payload, status=optional_block['status'])
             
             comments_logger.debug("Creating reply for comment", extra={
                 'user_id': request.user.id,
@@ -1083,3 +1090,73 @@ class DiscussionQuestionCommentsView(APIView):
                 {'error': 'An error occurred while creating the comment'},
                 status=status.HTTP_500_INTERNAL_SERVER_ERROR,
             )
+
+
+class NodeOptionalContentCommentsView(APIView):
+    """Comments on one optional node item. Posting requires the review checkbox."""
+
+    def get_permissions(self):
+        if self.request.method == 'GET':
+            return [AllowAny()]
+        return [IsAuthenticated()]
+
+    def _item(self, pk):
+        from knowledge_paths.models import NodeOptionalContent
+        return get_object_or_404(
+            NodeOptionalContent.objects.select_related('node__knowledge_path'),
+            pk=pk,
+        )
+
+    def _blocked(self, request, item):
+        from knowledge_paths.services.optional_content import reader_can_open_node
+        blocked = reader_can_open_node(request, item.node)
+        if blocked is None:
+            return None
+        payload = {key: value for key, value in blocked.items() if key != 'status'}
+        return Response(payload, status=blocked['status'])
+
+    def get(self, request, pk):
+        item = self._item(pk)
+        blocked = self._blocked(request, item)
+        if blocked is not None:
+            return blocked
+        content_type = ContentType.objects.get_for_model(item)
+        comments = Comment.objects.filter(
+            content_type=content_type,
+            object_id=item.id,
+            topic__isnull=True,
+            parent=None,
+            is_active=True,
+        ).select_related('author').order_by('-created_at')
+        serializer = CommentSerializer(comments, many=True, context={'request': request})
+        return Response(serializer.data)
+
+    def post(self, request, pk):
+        from knowledge_paths.services.optional_content import user_has_reviewed
+
+        item = self._item(pk)
+        blocked = self._blocked(request, item)
+        if blocked is not None:
+            return blocked
+        if not user_has_reviewed(item, request.user):
+            return Response(
+                {
+                    'detail': 'Review this item before commenting.',
+                    'code': 'review_required',
+                },
+                status=status.HTTP_403_FORBIDDEN,
+            )
+        content_type = ContentType.objects.get_for_model(item)
+        serializer = CommentCreateSerializer(data={
+            'body': request.data.get('body'),
+            'content_type': content_type.id,
+            'object_id': item.id,
+            'author': request.user.id,
+        })
+        if serializer.is_valid():
+            comment = serializer.save()
+            return Response(
+                CommentSerializer(comment, context={'request': request}).data,
+                status=status.HTTP_201_CREATED,
+            )
+        return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)

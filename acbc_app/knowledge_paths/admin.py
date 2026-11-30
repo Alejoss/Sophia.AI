@@ -4,6 +4,8 @@ from .models import (
     KnowledgePathPurchase,
     KnowledgePathSnapshotAnchor,
     Node,
+    NodeOptionalContent,
+    NodeOptionalContentReview,
     PathPledge,
     PathProposal,
     PublishedKnowledgePathSnapshot,
@@ -45,6 +47,19 @@ class NodeAdmin(admin.ModelAdmin):
     list_display = ('title', 'knowledge_path', 'media_type', 'created_at')
     list_filter = ('media_type', 'created_at')
     search_fields = ('title', 'description', 'knowledge_path__title')
+
+
+@admin.register(NodeOptionalContent)
+class NodeOptionalContentAdmin(admin.ModelAdmin):
+    list_display = ('title', 'node', 'kind', 'order', 'created_at')
+    list_filter = ('kind',)
+    search_fields = ('title', 'url', 'node__title')
+
+
+@admin.register(NodeOptionalContentReview)
+class NodeOptionalContentReviewAdmin(admin.ModelAdmin):
+    list_display = ('user', 'optional_content', 'reviewed_at')
+    search_fields = ('user__username', 'optional_content__title')
 
 
 @admin.register(PublishedKnowledgePathSnapshot)

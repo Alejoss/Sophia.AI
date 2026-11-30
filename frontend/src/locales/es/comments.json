@@ -29,6 +29,7 @@
   },
   "section": {
     "title": "Comentarios",
+    "optionalTitle": "Comentarios sobre este material",
     "placeholder": "Escriba un comentario...",
     "submit": "Publicar Comentario",
     "submitting": "Publicando...",

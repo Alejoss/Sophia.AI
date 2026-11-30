@@ -166,6 +166,18 @@ const votesApi = {
         );
         return response.data;
     },
+
+    voteOptionalContent: async (itemId, action, { club, course } = {}) => {
+        const params = {};
+        if (club) params.club = club;
+        if (course) params.course = course;
+        const response = await axiosInstance.post(
+            `/votes/optional-contents/${itemId}/vote/`,
+            { action },
+            { params },
+        );
+        return response.data;
+    },
 };
 
 export default votesApi; 

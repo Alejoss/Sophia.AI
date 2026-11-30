@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import knowledgePathsApi from '../api/knowledgePathsApi';
 import contentApi from '../api/contentApi';
 import ContentDisplay from '../content/ContentDisplay';
+import OptionalContentList from './OptionalContentList';
 import BookClubReturnLink from '../bookClubs/BookClubReturnLink';
 import CourseReturnLink from '../courses/CourseReturnLink';
 import { getUserFromLocalStorage } from '../context/localStorageUtils';
@@ -315,6 +316,15 @@ const NodeDetail = () => {
               </Button>
             }
           </Stack>
+
+          <OptionalContentList
+            pathId={pathId}
+            nodeId={nodeId}
+            items={node.optional_contents}
+            canReview={Boolean(user)}
+            club={clubSlug}
+            course={courseCode}
+          />
         </Paper>
       </Box>
     </Container>);

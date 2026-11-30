@@ -39,4 +39,9 @@ urlpatterns = [
         views.TopicConsultationVoteView.as_view(),
         name='topic-consultation-vote',
     ),
+    path(
+        'optional-contents/<int:pk>/vote/',
+        views.OptionalContentVoteView.as_view(),
+        name='optional-content-vote',
+    ),
 ]

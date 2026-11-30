@@ -32,6 +32,10 @@ const CommentSection = ({
     contentId = null,
     knowledgePathId = null,
     discussionQuestionId = null,
+    optionalContentId = null,
+    club = null,
+    course = null,
+    dense = false,
     readOnly = false,
     hideComments = false,
     hideForm = false,
@@ -44,7 +48,13 @@ const CommentSection = ({
     lockedEmptyLabel = null,
 }) => {
     const { t } = useTranslation('comments');
-    const resolvedTitle = title === undefined ? t('section.title') : title;
+    const resolvedTitle = title === undefined
+        ? (optionalContentId ? t('section.optionalTitle') : t('section.title'))
+        : title;
+    const commentParams = {};
+    if (club) commentParams.club = club;
+    if (course) commentParams.course = course;
+    const commentQuery = Object.keys(commentParams).length ? commentParams : undefined;
     const resolvedPlaceholder = placeholder === undefined ? t('section.placeholder') : placeholder;
     const resolvedSubmitLabel = submitLabel === undefined ? t('section.submit') : submitLabel;
     const resolvedEmptyLabel = emptyLabel === undefined ? t('section.empty') : emptyLabel;
@@ -72,14 +82,16 @@ const CommentSection = ({
             return;
         }
         loadComments();
-    }, [topicId, contentId, knowledgePathId, discussionQuestionId, hideComments]);
+    }, [topicId, contentId, knowledgePathId, discussionQuestionId, optionalContentId, club, course, hideComments]);
 
     const loadComments = async () => {
         try {
             setLoading(true);
             let fetchedComments;
 
-            if (discussionQuestionId) {
+            if (optionalContentId) {
+                fetchedComments = await commentsApi.getOptionalContentComments(optionalContentId, commentQuery);
+            } else if (discussionQuestionId) {
                 fetchedComments = await commentsApi.getDiscussionQuestionComments(discussionQuestionId);
             } else if (knowledgePathId) {
                 fetchedComments = await commentsApi.getKnowledgePathComments(knowledgePathId);
@@ -117,7 +129,9 @@ const CommentSection = ({
         setGeneralError('');
 
         try {
-            if (discussionQuestionId) {
+            if (optionalContentId) {
+                await commentsApi.addOptionalContentComment(optionalContentId, body, commentQuery);
+            } else if (discussionQuestionId) {
                 await commentsApi.addDiscussionQuestionComment(discussionQuestionId, body);
             } else if (knowledgePathId) {
                 await commentsApi.addKnowledgePathComment(knowledgePathId, body);
@@ -171,7 +185,7 @@ const CommentSection = ({
         }
 
         try {
-            await commentsApi.addCommentReply(parentId, body);
+            await commentsApi.addCommentReply(parentId, body, commentQuery);
             await loadComments();
         } catch {
             setError(t('reply.addFailed'));
@@ -181,7 +195,10 @@ const CommentSection = ({
     if (loading && !hideComments) return <Typography>{t('section.loading')}</Typography>;
 
     return (
-        <Paper sx={{ p: 3, mt: 3 }}>
+        <Paper
+            variant={dense ? 'outlined' : 'elevation'}
+            sx={{ p: dense ? 2 : 3, mt: dense ? 1.5 : 3 }}
+        >
             <Typography variant="h6" gutterBottom>
                 {resolvedTitle}
             </Typography>

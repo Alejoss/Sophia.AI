@@ -549,6 +549,14 @@ Comportamiento:
     - Vuelve a comprobar visibilidad consistente en el camino asociado.
   - Métodos de navegación: `get_preceding_node()`, `get_next_node()`.
 
+**Contenido opcional del nodo** (`NodeOptionalContent`):
+
+- No completa el nodo ni el camino. `UserNodeCompletion`, los quizzes y el snapshot certificado (`sophia-acbc-knowledge-path-v1`) siguen mirando solo el contenido principal.
+- `kind=internal`: `ForeignKey` a `Content` guardado en Academia Blockchain. El autor lo elige desde su biblioteca (`ContentProfile`); se persiste el `content_id`.
+- `kind=external`: solo una URL. No crea una fila de `Content`.
+- `NodeOptionalContentReview`: la casilla personal “lo revisé”. Borrar la fila la desmarca. No marca el nodo como completado.
+- Votos y comentarios apuntan a `NodeOptionalContent` (`Vote` / `Comment` con `topic` nulo), no al contenido guardado. El voto usa el mismo mecanismo que el resto de la app (`upvote`, `downvote`, `remove`). El conteo se ve sin haber marcado la revisión. Votar y comentar sí exigen la fila de revisión.
+
 **Seguimiento de progreso**:
 
 - Modelo `UserNodeCompletion` en `profiles/models.py`.
@@ -617,6 +625,13 @@ Permisos generales:
   - `PUT /<path_id>/nodes/<node_id>/` → `NodeDetailView.put`
     - Actualización de un nodo; solo el autor del `KnowledgePath` puede modificarlo.
     - Permite cambiar el `content_profile` y, en consecuencia, el `media_type`.
+    - Si el cuerpo incluye `optional_contents`, reemplaza la lista opcional del nodo en la misma transacción. Si el campo no viene, la lista no cambia.
+  - `POST/DELETE /<path_id>/nodes/<node_id>/optional-content/<id>/review/`
+    - Marca o quita la revisión personal. No completa el nodo.
+  - `GET/POST /votes/optional-contents/<id>/vote/`
+    - El mismo voto arriba/abajo del resto de la app. `GET` devuelve `vote_count` y `user_vote` a quien puede abrir el nodo, haya revisado o no. `POST` (`upvote`, `downvote`, `remove`) exige la revisión.
+  - `GET/POST /comments/node-optional-content/<id>/`
+    - Comentarios del material opcional. Leerlos no exige revisión. Publicar y responder sí.
   - `DELETE /<path_id>/nodes/<node_id>/` → `NodeDetailView.delete`
     - Eliminación de nodo; requiere autenticación y que el usuario sea el autor del camino.
   - Reordenación de nodos:
@@ -649,6 +664,7 @@ Backend: `acbc_app/knowledge_paths/serializers.py`.
 
 - **`NodeSerializer`**
   - Campos: `id`, `title`, `description`, `order`, `media_type`, `is_available`, `is_completed`, `content_profile_id`, `quizzes`.
+  - `optional_contents` solo se incluye en el detalle del nodo. El listado del camino no lo trae.
   - `is_available` e `is_completed` se calculan en función del usuario actual y reglas de negocio (`is_node_available_for_user`, `is_node_completed_by_user`).
 
 ---
