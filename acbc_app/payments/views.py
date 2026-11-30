@@ -275,6 +275,24 @@ class EventRegistrationPaymentView(APIView):
         return Response(CryptoPaymentSerializer(payment).data, status=status.HTTP_201_CREATED)
 
 
+def _viewer_is_subscribed(course: Course, user) -> bool:
+    """A paid purchase or a live registration counts as subscribed."""
+    if not getattr(user, 'is_authenticated', False):
+        return False
+    if CoursePurchase.objects.filter(
+        course=course,
+        user=user,
+        payment_status='PAID',
+    ).exists():
+        return True
+    return EventRegistration.objects.filter(
+        user=user,
+        registration_status='REGISTERED',
+        event__deleted=False,
+        event__course_links__course=course,
+    ).exists()
+
+
 def _course_payload(course: Course, user=None) -> dict:
     path = course.knowledge_path
     events = []
@@ -300,6 +318,7 @@ def _course_payload(course: Course, user=None) -> dict:
         'landing_path': course.landing_path,
         'knowledge_path_id': path.id if path else None,
         'knowledge_path_title': path.title if path else None,
+        'viewer_is_subscribed': _viewer_is_subscribed(course, user),
         'events': events,
         'status': course.status,
         'starts_at': course.starts_at,

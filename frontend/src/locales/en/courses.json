@@ -28,6 +28,8 @@
     "enter": "Enter the course",
     "startedLead": "The course has started. Enter the classroom to follow the missions and meetings.",
     "enroll": "Enroll",
+    "alreadySubscribed": "You are already subscribed",
+    "openingSoon": "The course is opening soon. Thanks for subscribing.",
     "signalsAria": "What the experience includes",
     "signalStructured": "Structured content",
     "signalResearch": "Historical research",

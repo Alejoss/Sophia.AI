@@ -146,7 +146,7 @@ class FeaturedEvent(models.Model):
     )
     desktop_image = models.ImageField(
         upload_to=upload_featured_event_banner,
-        help_text='Desktop banner, 1600 px wide, any height (shown uncropped). WebP or JPEG under 200 KB. Shown under the nav on Biblioteca, Caminos, and Temas.',
+        help_text='Desktop banner, 1600 px wide, any height (shown uncropped). WebP or JPEG under 200 KB. Shown under the nav on Biblioteca, Caminos, Temas, and Eventos.',
     )
     mobile_image = models.ImageField(
         upload_to=upload_featured_event_mobile_banner,
@@ -185,6 +185,7 @@ class FeaturedEvent(models.Model):
         placement = (
             cls.objects
             .select_related('event')
+            .prefetch_related('event__course_links__course')
             .filter(is_active=True, event__deleted=False, event__is_visible=True)
             .exclude(desktop_image='')
             .exclude(mobile_image='')

@@ -3,7 +3,7 @@ import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { createTheme, ThemeProvider } from '@mui/material/styles';
 import MessageThread from '../MessageThread';
-import { renderWithProviders } from '../../test/formTestUtils';
+import { renderWithProviders, unauthenticatedAuth } from '../../test/formTestUtils';
 import createThemeConfig from '../../theme/theme';
 
 const mockFetchOrCreateThread = vi.fn();
@@ -122,6 +122,26 @@ describe('MessageThread form', () => {
     expect(scrollIntoView).not.toHaveBeenCalled();
 
     scrollIntoView.mockRestore();
+  });
+
+  it('renders the thread when the viewer or a sender is missing', async () => {
+    mockFetchMessages.mockResolvedValue({
+      data: {
+        results: [
+          {
+            id: 7,
+            text: 'pago con tarjeta',
+            timestamp: '2026-11-30T12:00:00Z',
+            sender: null,
+          },
+        ],
+      },
+    });
+
+    renderWithProviders(<MessageThread />, { auth: unauthenticatedAuth() });
+
+    expect(await screen.findByText(/pago con tarjeta/i)).toBeInTheDocument();
+    expect(screen.getAllByText(/usuario/i).length).toBeGreaterThan(0);
   });
 
   it('keeps received message text readable in dark mode', async () => {
