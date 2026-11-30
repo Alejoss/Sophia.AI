@@ -81,27 +81,37 @@ def configure_sentry():
         logging.getLogger(__name__).warning('SENTRY_DSN is set but sentry_sdk is not installed; skipping Sentry.')
         return
 
+    logger = logging.getLogger(__name__)
     sentry_logging = LoggingIntegration(
         level=logging.INFO,        # Capture info and above as breadcrumbs
         event_level=logging.ERROR  # Send errors as events
     )
 
-    # Lower sample rates in production to control volume; use 1.0 for beta if desired
-    traces_sample_rate = float(os.environ.get("SENTRY_TRACES_SAMPLE_RATE", "0.1"))
-    profiles_sample_rate = float(os.environ.get("SENTRY_PROFILES_SAMPLE_RATE", "0.0"))
+    # Lower sample rates in production to control volume; use 1.0 for beta if desired.
+    # sentry-sdk 3 dropped profiles_sample_rate and send_default_pii. Passing either
+    # raises TypeError during Django setup and crash-loops Gunicorn.
+    try:
+        traces_sample_rate = float(os.environ.get("SENTRY_TRACES_SAMPLE_RATE", "0.1"))
+        profiles_sample_rate = float(os.environ.get("SENTRY_PROFILES_SAMPLE_RATE", "0.0"))
+    except ValueError:
+        logger.exception("Invalid Sentry sample rate; continuing without Sentry.")
+        return
 
-    sentry_sdk.init(
-        dsn=dsn,
-        environment=env,
-        integrations=[
-            DjangoIntegration(),
-            sentry_logging,
-        ],
-        traces_sample_rate=traces_sample_rate,
-        profiles_sample_rate=profiles_sample_rate,
-        send_default_pii=True,
-        before_send=_sentry_before_send,
-    )
+    try:
+        sentry_sdk.init(
+            dsn=dsn,
+            environment=env,
+            integrations=[
+                DjangoIntegration(),
+                sentry_logging,
+            ],
+            traces_sample_rate=traces_sample_rate,
+            profile_session_sample_rate=profiles_sample_rate,
+            profile_lifecycle="trace",
+            before_send=_sentry_before_send,
+        )
+    except Exception:
+        logger.exception("Sentry failed to initialize; continuing without it.")
 
 
 class SentryUserMiddleware:
