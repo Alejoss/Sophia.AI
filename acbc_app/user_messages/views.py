@@ -1,12 +1,11 @@
 import logging
-from django.shortcuts import render
-from rest_framework import generics, permissions, status, serializers
+from rest_framework import generics, permissions, status
 from rest_framework.response import Response
 from django.shortcuts import get_object_or_404
 from django.contrib.auth.models import User
+from django.db.models import F, Max, Q
 from .models import MessageThread, Message
 from .serializers import MessageThreadSerializer, MessageSerializer
-from django.db import models
 
 logger = logging.getLogger(__name__)
 
@@ -21,9 +20,14 @@ class ThreadListView(generics.ListAPIView):
         logger.info(f"Thread list requested by user {user.username}")
         
         try:
-            queryset = MessageThread.objects.filter(
-                models.Q(participant1=user) | models.Q(participant2=user)
-            ).order_by('-messages__timestamp').distinct()
+            # Order by the latest message without joining every message row.
+            # `order_by('-messages__timestamp').distinct()` duplicated a thread
+            # once per message on PostgreSQL.
+            queryset = (
+                MessageThread.objects.filter(Q(participant1=user) | Q(participant2=user))
+                .annotate(last_message_at=Max('messages__timestamp'))
+                .order_by(F('last_message_at').desc(nulls_last=True), '-id')
+            )
             
             logger.debug(f"Retrieved {queryset.count()} message threads for user {user.username}")
             return queryset

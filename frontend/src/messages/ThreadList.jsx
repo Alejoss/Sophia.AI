@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { useDateLocales } from '../hooks/useDateLocales';
 import { AuthContext } from '../context/AuthContext';
 import { fetchThreads } from '../api/messagesApi';
+import { asMessageList } from './messageList';
 import { 
     Box, 
     List, 
@@ -27,15 +28,13 @@ const ThreadList = ({ onThreadSelect }) => {
     const [error, setError] = useState(null);
     const [searchQuery, setSearchQuery] = useState('');
     const { authState } = useContext(AuthContext);
-    const currentUser = authState.user;
+    const currentUser = authState?.user ?? null;
 
     useEffect(() => {
         const loadThreads = async () => {
             try {
                 const response = await fetchThreads();
-                const threadsData = Array.isArray(response.data) ? response.data : 
-                                  response.data.results ? response.data.results : [];
-                setThreads(threadsData);
+                setThreads(asMessageList(response?.data));
                 setError(null);
             } catch (err) {
                 console.error('Error loading threads:', err);
@@ -48,15 +47,17 @@ const ThreadList = ({ onThreadSelect }) => {
     }, [t]);
 
     const getOtherParticipant = (thread) => {
-        if (!thread || !currentUser) return null;
-        return thread.participant1.id === currentUser.id 
-            ? thread.participant2 
-            : thread.participant1;
+        const first = thread?.participant1;
+        const second = thread?.participant2;
+        if (!first && !second) return null;
+        if (!currentUser || first?.id == null) return second || first || null;
+        return Number(first.id) === Number(currentUser.id) ? (second || null) : first;
     };
 
     const filteredThreads = threads.filter(thread => {
         const otherUser = getOtherParticipant(thread);
-        return otherUser && otherUser.username.toLowerCase().includes(searchQuery.toLowerCase());
+        const name = typeof otherUser?.username === 'string' ? otherUser.username : '';
+        return otherUser && name.toLowerCase().includes(searchQuery.toLowerCase());
     });
 
     if (loading) return (
@@ -118,7 +119,10 @@ const ThreadList = ({ onThreadSelect }) => {
                         return (
                             <React.Fragment key={`thread-${thread.id}-${index}`}>
                                 <ListItem 
-                                    onClick={() => onThreadSelect(otherUser.id)}
+                                    onClick={() => {
+                                        if (otherUser.id == null) return;
+                                        onThreadSelect(otherUser.id);
+                                    }}
                                     sx={{
                                         '&:hover': {
                                             backgroundColor: 'action.hover'
@@ -128,7 +132,7 @@ const ThreadList = ({ onThreadSelect }) => {
                                 >
                                     <ListItemAvatar>
                                         <Avatar src={otherUser.profile_picture}>
-                                            {otherUser.username[0].toUpperCase()}
+                                            {(otherUser.username || '?').charAt(0).toUpperCase()}
                                         </Avatar>
                                     </ListItemAvatar>
                                     <ListItemText
@@ -147,14 +151,16 @@ const ThreadList = ({ onThreadSelect }) => {
                                                             whiteSpace: 'nowrap'
                                                         }}
                                                     >
-                                                        {thread.last_message.text}
+                                                        {typeof thread.last_message.text === 'string' ? thread.last_message.text : ''}
                                                     </Typography>
                                                     <Typography
                                                         component="span"
                                                         variant="caption"
                                                         color="text.secondary"
                                                     >
-                                                        {new Date(thread.last_message.timestamp).toLocaleString(intl)}
+                                                        {thread.last_message.timestamp
+                                                            ? new Date(thread.last_message.timestamp).toLocaleString(intl)
+                                                            : ''}
                                                     </Typography>
                                                 </>
                                             ) : t('list.noMessages')

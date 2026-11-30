@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import {
@@ -24,7 +24,8 @@ import {
 } from './moneroPayment';
 
 const formatApiError = (err, fallback) => {
-  const msg = err?.error || err?.detail || err?.response?.data?.error || err?.message;
+  const data = err?.response?.data;
+  const msg = err?.error || err?.detail || data?.error || data?.detail || err?.message;
   if (typeof msg === 'string') return msg;
   if (msg) return JSON.stringify(msg);
   return fallback;
@@ -60,6 +61,15 @@ const MoneroPaymentModal = ({
   const [text, setText] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(null);
+  // Keep the dialog mounted while it closes, then leave. Unmounting an open
+  // modal in the same turn as the route change drops the portal out from under
+  // MUI and can take down the page.
+  const [dialogOpen, setDialogOpen] = useState(open);
+  const afterCloseRef = useRef(null);
+
+  useEffect(() => {
+    if (open) setDialogOpen(true);
+  }, [open]);
 
   useEffect(() => {
     if (!open) {
@@ -88,8 +98,8 @@ const MoneroPaymentModal = ({
         throw new Error(t(`${copyKey}.openThreadError`));
       }
       await sendMessage(thread.id, message);
-      onClose?.();
-      navigate(`/messages/thread/${contactUserId}`);
+      afterCloseRef.current = `/messages/thread/${contactUserId}`;
+      setDialogOpen(false);
     } catch (err) {
       setError(formatApiError(err, t(`${copyKey}.sendError`)));
     } finally {
@@ -97,15 +107,32 @@ const MoneroPaymentModal = ({
     }
   };
 
-  if (!open) return null;
+  const requestDismiss = () => {
+    afterCloseRef.current = 'dismiss';
+    setDialogOpen(false);
+  };
+
+  const handleDialogExited = () => {
+    const action = afterCloseRef.current;
+    afterCloseRef.current = null;
+    if (!action) return;
+    onClose?.();
+    if (action !== 'dismiss') navigate(action);
+  };
 
   return (
-    <Dialog open={open} onClose={onClose} maxWidth="sm" fullWidth>
+    <Dialog
+      open={Boolean(open) && dialogOpen}
+      onClose={requestDismiss}
+      maxWidth="sm"
+      fullWidth
+      TransitionProps={{ onExited: handleDialogExited }}
+    >
       <DialogTitle sx={{ pr: 6 }}>
         {t(`${copyKey}.title`)}
         <IconButton
           aria-label={t('close')}
-          onClick={onClose}
+          onClick={requestDismiss}
           sx={{ position: 'absolute', right: 8, top: 8 }}
         >
           <CloseIcon />
@@ -157,7 +184,7 @@ const MoneroPaymentModal = ({
         >
           {busy ? t('sending') : t(`${copyKey}.send`)}
         </Button>
-        <Button onClick={onClose} fullWidth>
+        <Button onClick={requestDismiss} fullWidth>
           {t('close')}
         </Button>
         {onBackToMethods && (
