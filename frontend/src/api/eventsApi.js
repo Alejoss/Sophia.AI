@@ -166,6 +166,11 @@ export const fetchCurrentFeaturedEvent = async () => {
   return response.data;
 };
 
+export const fetchSubscriptionBanner = async () => {
+  const response = await axiosInstance.get('/events/subscription-banner/');
+  return response.data;
+};
+
 export const fetchAdminFeaturedEvents = async () => {
   try {
     const response = await axiosInstance.get('/events/admin/featured/');

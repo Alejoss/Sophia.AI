@@ -67,4 +67,20 @@ describe('FeaturedEventBanner', () => {
     });
     expect(screen.queryByRole('link')).not.toBeInTheDocument();
   });
+
+  it('hides the promo when that event is already the subscription banner', async () => {
+    mockFetchCurrentFeaturedEvent.mockResolvedValue({
+      event_id: 2,
+      title: 'Curso ligado a la landing',
+      desktop_image: 'http://localhost/banner-desktop.jpg',
+      mobile_image: 'http://localhost/banner-mobile.jpg',
+      path: '/events/2',
+    });
+    renderWithProviders(<FeaturedEventBanner hiddenEventId={2} />);
+
+    await waitFor(() => {
+      expect(mockFetchCurrentFeaturedEvent).toHaveBeenCalled();
+    });
+    expect(screen.queryByRole('link')).not.toBeInTheDocument();
+  });
 });
