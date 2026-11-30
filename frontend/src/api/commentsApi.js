@@ -37,9 +37,13 @@ const commentsApi = {
     },
 
     // Add reply to a comment
-    addCommentReply: async (commentId, body) => {
+    addCommentReply: async (commentId, body, params) => {
         try {
-            const response = await axiosInstance.post(`/comments/replies/${commentId}/`, { body });
+            const response = await axiosInstance.post(
+                `/comments/replies/${commentId}/`,
+                { body },
+                { params },
+            );
             return response.data;
         } catch (error) {
             console.error('Error adding comment reply:', error);
@@ -95,6 +99,22 @@ const commentsApi = {
         const response = await axiosInstance.post(`/comments/discussion-question/${questionId}/`, {
             body,
         });
+        return response.data;
+    },
+
+    getOptionalContentComments: async (itemId, params) => {
+        const response = await axiosInstance.get(`/comments/node-optional-content/${itemId}/`, {
+            params,
+        });
+        return response.data;
+    },
+
+    addOptionalContentComment: async (itemId, body, params) => {
+        const response = await axiosInstance.post(
+            `/comments/node-optional-content/${itemId}/`,
+            { body },
+            { params },
+        );
         return response.data;
     },
 };

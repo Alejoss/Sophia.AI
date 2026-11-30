@@ -15,4 +15,9 @@ urlpatterns = [
         views.DiscussionQuestionCommentsView.as_view(),
         name='discussion_question_comments',
     ),
+    path(
+        'node-optional-content/<int:pk>/',
+        views.NodeOptionalContentCommentsView.as_view(),
+        name='node_optional_content_comments',
+    ),
 ]

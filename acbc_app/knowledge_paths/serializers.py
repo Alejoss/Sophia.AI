@@ -16,6 +16,7 @@ from knowledge_paths.services.access_service import (
     wallet_from_request,
 )
 from knowledge_paths.services.node_user_activity_service import is_node_available_for_user, is_node_completed_by_user, get_knowledge_path_progress
+from knowledge_paths.services.optional_content import serialize_optional_contents
 from quizzes.serializers import QuizSerializer
 
 
@@ -50,12 +51,14 @@ class NodeSerializer(serializers.ModelSerializer):
     club_opens_at = serializers.SerializerMethodField()
     club_schedule_locked = serializers.SerializerMethodField()
     quizzes = QuizSerializer(many=True, read_only=True)
+    optional_contents = serializers.SerializerMethodField()
     
     class Meta:
         model = Node
         fields = ['id', 'title', 'description', 'order', 'media_type',
                  'is_available', 'is_completed', 'club_opens_at',
-                 'club_schedule_locked', 'content_profile_id', 'quizzes']
+                 'club_schedule_locked', 'content_profile_id', 'quizzes',
+                 'optional_contents']
         read_only_fields = ['id', 'order', 'content_profile_id', 'knowledge_path', 'media_type']
 
     def get_is_available(self, obj):
@@ -99,6 +102,13 @@ class NodeSerializer(serializers.ModelSerializer):
         is_completed = is_node_completed_by_user(obj, request.user)
         return is_completed
 
+    def get_optional_contents(self, obj):
+        if not self.context.get('include_optional_contents'):
+            return []
+        request = self.context.get('request')
+        user = request.user if request else None
+        return serialize_optional_contents(obj, user)
+
     def to_representation(self, instance):
         data = super().to_representation(instance)
         request = self.context.get('request')
@@ -110,9 +120,12 @@ class NodeSerializer(serializers.ModelSerializer):
             wallet_address=wallet_from_request(request),
             course=self.context.get('course'),
         ):
-            # Do not leak quiz answers or content IDs behind the paywall.
+            # Do not leak quiz answers, content IDs, or optional readings.
             data['quizzes'] = []
             data['content_profile_id'] = None
+            data.pop('optional_contents', None)
+        elif not self.context.get('include_optional_contents'):
+            data.pop('optional_contents', None)
         return data
 
 

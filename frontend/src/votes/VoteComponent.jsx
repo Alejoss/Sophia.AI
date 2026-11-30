@@ -5,6 +5,7 @@ import ThumbUpIcon from '@mui/icons-material/ThumbUp';
 import ThumbDownIcon from '@mui/icons-material/ThumbDown';
 import votesApi from '../api/votesApi';
 import { AuthContext } from '../context/AuthContext';
+import i18n from '../i18n';
 import useAuthErrorHandler, { AUTH_ERROR_STRATEGY } from '../hooks/useAuthErrorHandler';
 
 const VoteComponent = ({ type, ids, initialVoteCount = 0, initialUserVote = 0 }) => {
@@ -84,6 +85,12 @@ const VoteComponent = ({ type, ids, initialVoteCount = 0, initialUserVote = 0 })
         case 'consultation':
           response = await votesApi.voteConsultation(ids.topicId, ids.queryId, action);
           break;
+        case 'optional_content':
+          response = await votesApi.voteOptionalContent(ids.itemId, action, {
+            club: ids.club,
+            course: ids.course,
+          });
+          break;
         default:
           throw new Error('Invalid vote type');
       }
@@ -108,6 +115,10 @@ const VoteComponent = ({ type, ids, initialVoteCount = 0, initialUserVote = 0 })
         return;
       }
 
+      if (error?.response?.data?.code === 'review_required') {
+        alert(i18n.t('paths:optionalContent.reviewBeforeVote'));
+        return;
+      }
       alert(getErrorMessage(error, 'Ocurrió un error al procesar tu voto. Por favor intenta de nuevo.'));
     } finally {
       setLoading(false);
@@ -171,7 +182,7 @@ const VoteComponent = ({ type, ids, initialVoteCount = 0, initialUserVote = 0 })
 };
 
 VoteComponent.propTypes = {
-  type: PropTypes.oneOf(['content', 'comment', 'knowledge_path', 'publication', 'content_suggestion', 'consultation']).isRequired,
+  type: PropTypes.oneOf(['content', 'comment', 'knowledge_path', 'publication', 'content_suggestion', 'consultation', 'optional_content']).isRequired,
   ids: PropTypes.object.isRequired,
   initialVoteCount: PropTypes.number,
   initialUserVote: PropTypes.number

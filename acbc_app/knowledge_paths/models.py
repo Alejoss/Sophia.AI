@@ -1,8 +1,11 @@
 from django.db import models
+from django.db.models.signals import pre_delete
 from django.contrib.auth.models import User
 from content.models import Content
 from django.apps import apps
 from django.contrib.contenttypes.models import ContentType
+from django.core.exceptions import ValidationError
+from django.core.validators import URLValidator
 
 from content.models import ContentProfile
 
@@ -245,6 +248,154 @@ class Node(models.Model):
         super().delete(*args, **kwargs)
         # Ensure visibility consistency after deletion
         knowledge_path.ensure_visibility_consistency()
+
+
+class NodeOptionalContent(models.Model):
+    """Extra reading on a node. It does not count toward path completion.
+
+    ``internal`` points at a saved Academia Blockchain ``Content`` row.
+    ``external`` is only a website URL and does not create a ``Content`` row.
+    Likes and comments attach to this row, not to the saved content.
+    """
+
+    KIND_INTERNAL = 'internal'
+    KIND_EXTERNAL = 'external'
+    KIND_CHOICES = (
+        (KIND_INTERNAL, 'Academia Blockchain'),
+        (KIND_EXTERNAL, 'Website'),
+    )
+
+    node = models.ForeignKey(
+        Node,
+        on_delete=models.CASCADE,
+        related_name='optional_contents',
+    )
+    kind = models.CharField(max_length=16, choices=KIND_CHOICES)
+    content = models.ForeignKey(
+        Content,
+        on_delete=models.CASCADE,
+        null=True,
+        blank=True,
+        related_name='node_optional_contents',
+    )
+    url = models.URLField(max_length=2000, blank=True, default='')
+    title = models.CharField(max_length=200)
+    order = models.PositiveIntegerField(default=0)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        app_label = 'knowledge_paths'
+        ordering = ['order', 'id']
+        constraints = [
+            models.UniqueConstraint(
+                fields=['node', 'order'],
+                name='kp_opt_content_node_order_uniq',
+            ),
+            models.UniqueConstraint(
+                fields=['node', 'content'],
+                condition=models.Q(content__isnull=False),
+                name='kp_opt_content_node_content_uniq',
+            ),
+            models.CheckConstraint(
+                check=(
+                    models.Q(kind='internal', content__isnull=False, url='')
+                    | models.Q(kind='external', content__isnull=True, url__gt='')
+                ),
+                name='kp_opt_content_kind_shape',
+            ),
+        ]
+
+    def __str__(self):
+        return f'{self.title} ({self.kind})'
+
+    def clean(self):
+        errors = {}
+        title = (self.title or '').strip()
+        if not title:
+            errors['title'] = 'Each optional item needs a title.'
+        elif len(title) > 200:
+            errors['title'] = 'The title is too long.'
+
+        if self.kind == self.KIND_INTERNAL:
+            if not self.content_id:
+                errors['content'] = 'Choose content from your library.'
+            if (self.url or '').strip():
+                errors['url'] = 'Saved content cannot also have a website URL.'
+        elif self.kind == self.KIND_EXTERNAL:
+            if self.content_id:
+                errors['content'] = 'A website link cannot also point at saved content.'
+            url = (self.url or '').strip()
+            if not url:
+                errors['url'] = 'A website link needs a URL.'
+            else:
+                try:
+                    URLValidator()(url)
+                except ValidationError:
+                    errors['url'] = 'Enter a valid URL.'
+        else:
+            errors['kind'] = 'Optional content must be saved content or a website link.'
+
+        if errors:
+            raise ValidationError(errors)
+
+    def save(self, *args, **kwargs):
+        self.title = (self.title or '').strip()
+        self.url = (self.url or '').strip()
+        if self.kind == self.KIND_INTERNAL:
+            self.url = ''
+        super().save(*args, **kwargs)
+
+
+def _delete_optional_content_reactions(sender, instance, **kwargs):
+    """Drop likes and comments stored against this optional item."""
+    if not instance.pk:
+        return
+    content_type = ContentType.objects.get_for_model(sender)
+    Vote = apps.get_model('votes', 'Vote')
+    VoteCount = apps.get_model('votes', 'VoteCount')
+    Comment = apps.get_model('comments', 'Comment')
+    Vote.objects.filter(content_type=content_type, object_id=instance.pk).delete()
+    VoteCount.objects.filter(content_type=content_type, object_id=instance.pk).delete()
+    Comment.objects.filter(content_type=content_type, object_id=instance.pk).delete()
+
+
+pre_delete.connect(
+    _delete_optional_content_reactions,
+    sender=NodeOptionalContent,
+)
+
+
+class NodeOptionalContentReview(models.Model):
+    """The student checked that they reviewed one optional item.
+
+    The row is the checkbox. Deleting it unchecks the item. It does not
+    complete the node.
+    """
+
+    user = models.ForeignKey(
+        User,
+        on_delete=models.CASCADE,
+        related_name='optional_content_reviews',
+    )
+    optional_content = models.ForeignKey(
+        NodeOptionalContent,
+        on_delete=models.CASCADE,
+        related_name='reviews',
+    )
+    reviewed_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        app_label = 'knowledge_paths'
+        constraints = [
+            models.UniqueConstraint(
+                fields=['user', 'optional_content'],
+                name='kp_opt_review_user_item_uniq',
+            ),
+        ]
+
+    def __str__(self):
+        return f'{self.user_id} reviewed optional content {self.optional_content_id}'
 
 
 class KnowledgePathPurchase(models.Model):

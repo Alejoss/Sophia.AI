@@ -19,6 +19,8 @@ import { useTranslation } from 'react-i18next';
 import knowledgePathsApi from '../api/knowledgePathsApi';
 import quizzesApi from '../api/quizzesApi';
 import ContentSelector from '../content/ContentSelector';
+import OptionalContentEditor from './OptionalContentEditor';
+import { optionalContentsFromApi, optionalContentsToApi } from './optionalContentState';
 import { applyApiErrorsToForm } from '../utils/apiFormErrors';
 import i18n from '../i18n';
 
@@ -49,6 +51,8 @@ const NodeEdit = () => {
     const [submitError, setSubmitError] = useState('');
     const [loading, setLoading] = useState(true);
     const [hasPendingContent, setHasPendingContent] = useState(false);
+    const [optionalItems, setOptionalItems] = useState([]);
+    const [includeOptional, setIncludeOptional] = useState(false);
 
     const {
         register,
@@ -89,6 +93,12 @@ const NodeEdit = () => {
                     description: nodeData.description || '',
                     content_profile_id: hasContentProfile ? nodeData.content_profile_id : null,
                 });
+
+                const loadedOptional = optionalContentsFromApi(nodeData.optional_contents);
+                if (loadedOptional) {
+                    setOptionalItems(loadedOptional);
+                    setIncludeOptional(true);
+                }
 
                 if (hasContentProfile) {
                     try {
@@ -152,7 +162,11 @@ const NodeEdit = () => {
         setSubmitError('');
 
         try {
-            await knowledgePathsApi.updateNode(pathId, nodeId, formData);
+            const payload = { ...formData };
+            if (includeOptional) {
+                payload.optional_contents = optionalContentsToApi(optionalItems);
+            }
+            await knowledgePathsApi.updateNode(pathId, nodeId, payload);
             navigate(`/knowledge_path/${pathId}/edit`);
         } catch (err) {
             console.error('Error updating node:', err);
@@ -208,6 +222,14 @@ const NodeEdit = () => {
                         previewVariant="detailed"
                         onPendingContentChange={setHasPendingContent}
                         optional={false}
+                    />
+
+                    <OptionalContentEditor
+                        items={optionalItems}
+                        onChange={(next) => {
+                            setOptionalItems(next);
+                            setIncludeOptional(true);
+                        }}
                     />
 
                     {nodeQuiz && (

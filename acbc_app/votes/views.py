@@ -11,7 +11,7 @@ import logging
 
 from comments.models import Comment
 from content.models import Topic, Content, Publication, ContentSuggestion, TopicChatQuery
-from knowledge_paths.models import KnowledgePath
+from knowledge_paths.models import KnowledgePath, NodeOptionalContent
 from votes.models import Vote, VoteCount
 from utils.notification_utils import (
     notify_content_upvote,
@@ -770,6 +770,94 @@ class ContentSuggestionVoteView(BaseGetVoteView):
                 {'error': 'An error occurred while retrieving vote information'}, 
                 status=status.HTTP_500_INTERNAL_SERVER_ERROR
             )
+
+
+class OptionalContentVoteView(BaseGetVoteView):
+    """Up and down votes on one optional item of a knowledge-path node.
+
+    The count is readable by anyone who can open the node. Casting a vote
+    still requires the personal review checkbox, then uses perform_vote_action.
+    """
+
+    model = NodeOptionalContent
+
+    def get_permissions(self):
+        if self.request.method == 'GET':
+            return [AllowAny()]
+        return [IsAuthenticated()]
+
+    def _item(self, pk):
+        return get_object_or_404(
+            NodeOptionalContent.objects.select_related('node__knowledge_path'),
+            pk=pk,
+        )
+
+    def _blocked(self, request, item):
+        from knowledge_paths.services.optional_content import reader_can_open_node
+
+        blocked = reader_can_open_node(request, item.node)
+        if blocked is None:
+            return None
+        payload = {key: value for key, value in blocked.items() if key != 'status'}
+        return Response(payload, status=blocked['status'])
+
+    def post(self, request, pk):
+        from knowledge_paths.services.optional_content import user_has_reviewed
+
+        item = self._item(pk)
+        blocked = self._blocked(request, item)
+        if blocked is not None:
+            return blocked
+        if not user_has_reviewed(item, request.user):
+            return Response(
+                {
+                    'detail': 'Review this item before voting.',
+                    'code': 'review_required',
+                },
+                status=status.HTTP_403_FORBIDDEN,
+            )
+        action = request.data.get('action')
+        if action not in ['upvote', 'downvote', 'remove']:
+            return Response(
+                {'error': 'Invalid action'},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+        try:
+            vote_count = self.perform_vote_action(request, item, action, topic=None)
+            user_vote = self.get_vote(request.user, item, topic=None)
+            return Response({
+                'vote_count': vote_count,
+                'user_vote': user_vote.value if user_vote else 0,
+            })
+        except Exception as e:
+            if "User must be authenticated" in str(e):
+                return Response(
+                    {'error': 'Authentication required to vote'},
+                    status=status.HTTP_401_UNAUTHORIZED,
+                )
+            logger.error("Error processing optional content vote", extra={
+                'user_id': getattr(request.user, 'id', None),
+                'optional_content_id': pk,
+                'action': action,
+            }, exc_info=True)
+            return Response(
+                {'error': 'An error occurred while processing your vote'},
+                status=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            )
+
+    def get(self, request, pk):
+        item = self._item(pk)
+        blocked = self._blocked(request, item)
+        if blocked is not None:
+            return blocked
+        vote_count = self.get_vote_count(item, topic=None)
+        if not request.user.is_authenticated:
+            return Response({'user_vote': 0, 'vote_count': vote_count})
+        user_vote = self.get_vote(request.user, item, topic=None)
+        return Response({
+            'user_vote': user_vote.value if user_vote else 0,
+            'vote_count': vote_count,
+        })
 
 
 class TopicConsultationVoteView(BaseGetVoteView):

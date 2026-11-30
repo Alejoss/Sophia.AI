@@ -120,11 +120,15 @@ const knowledgePathsApi = {
   addNode: async (pathId, nodeData) => {
     try {
 
-      const response = await axiosInstance.post(`/knowledge_paths/${pathId}/nodes/`, {
+      const body = {
         content_profile_id: nodeData.content_profile_id,
         title: nodeData.title,
-        description: nodeData.description
-      });
+        description: nodeData.description,
+      };
+      if (Object.prototype.hasOwnProperty.call(nodeData, 'optional_contents')) {
+        body.optional_contents = nodeData.optional_contents;
+      }
+      const response = await axiosInstance.post(`/knowledge_paths/${pathId}/nodes/`, body);
 
       return response.data;
     } catch (error) {
@@ -266,6 +270,17 @@ const knowledgePathsApi = {
       console.error('Error reordering nodes:', error);
       throw error;
     }
+  },
+
+  setOptionalContentReviewed: async (pathId, nodeId, itemId, reviewed, { club, course } = {}) => {
+    const params = {};
+    if (club) params.club = club;
+    if (course) params.course = course;
+    const url = `/knowledge_paths/${pathId}/nodes/${nodeId}/optional-content/${itemId}/review/`;
+    const response = reviewed
+      ? await axiosInstance.post(url, undefined, { params })
+      : await axiosInstance.delete(url, { params });
+    return response.data;
   },
 
   markNodeCompleted: async (pathId, nodeId, { club, course } = {}) => {

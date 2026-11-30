@@ -9,6 +9,7 @@ from .models import (
     KnowledgePath,
     KnowledgePathSnapshotAnchor,
     Node,
+    NodeOptionalContent,
     PublishedKnowledgePathSnapshot,
 )
 from .serializers import (
@@ -33,6 +34,12 @@ from knowledge_paths.services.access_service import (
 )
 from book_clubs.services import resolve_book_club_context, is_node_released_for_club
 from knowledge_paths.services.node_user_activity_service import mark_node_as_completed, get_knowledge_path_progress, is_node_available_for_user
+from knowledge_paths.services.optional_content import (
+    OptionalContentError,
+    reader_can_open_node,
+    replace_node_optional_contents,
+    set_optional_content_reviewed,
+)
 from knowledge_paths.services.snapshot_preview import (
     preview_knowledge_path_snapshot,
     knowledge_path_snapshot_readiness,
@@ -634,13 +641,20 @@ class NodeCreateView(APIView):
                 # Use the user-provided title if available, otherwise fall back to content profile
                 title = request.data.get('title') or content_profile.title or content_profile.content.original_title
                 description = request.data.get('description', '')
-                node = Node.objects.create(
-                    knowledge_path=knowledge_path,
-                    content_profile=content_profile,
-                    title=title,
-                    description=description,
-                    media_type=content_profile.content.media_type
-                )
+                with transaction.atomic():
+                    node = Node.objects.create(
+                        knowledge_path=knowledge_path,
+                        content_profile=content_profile,
+                        title=title,
+                        description=description,
+                        media_type=content_profile.content.media_type
+                    )
+                    if 'optional_contents' in request.data:
+                        replace_node_optional_contents(
+                            node,
+                            request.data.get('optional_contents'),
+                            request.user,
+                        )
                 
                 knowledge_paths_logger.info("Node created successfully", extra={
                     'user_id': request.user.id,
@@ -663,9 +677,14 @@ class NodeCreateView(APIView):
                     }
                 )
                 
-                serializer = NodeSerializer(node, context={'request': request})
+                serializer = NodeSerializer(
+                    node,
+                    context={'request': request, 'include_optional_contents': True},
+                )
                 return Response(serializer.data, status=status.HTTP_201_CREATED)
-                
+
+            except OptionalContentError as exc:
+                return _optional_content_error(exc)
             except IntegrityError:
                 knowledge_paths_logger.warning("Node creation failed - content already exists in path", extra={
                     'user_id': request.user.id,
@@ -815,7 +834,12 @@ class NodeDetailView(APIView):
                     )
             serializer = NodeSerializer(
                 node,
-                context={'request': request, 'book_club': book_club, 'course': course},
+                context={
+                    'request': request,
+                    'book_club': book_club,
+                    'course': course,
+                    'include_optional_contents': True,
+                },
             )
             
             knowledge_paths_logger.debug("Node detail retrieved", extra={
@@ -993,7 +1017,17 @@ class NodeDetailView(APIView):
             serializer = NodeSerializer(node, data=request.data, context={'request': request}, partial=True)
             
             if serializer.is_valid():
-                updated_node = serializer.save()
+                try:
+                    with transaction.atomic():
+                        updated_node = serializer.save()
+                        if 'optional_contents' in request.data:
+                            replace_node_optional_contents(
+                                updated_node,
+                                request.data.get('optional_contents'),
+                                request.user,
+                            )
+                except OptionalContentError as exc:
+                    return _optional_content_error(exc)
                 
                 knowledge_paths_logger.info("Node updated successfully", extra={
                     'user_id': request.user.id,
@@ -1014,7 +1048,11 @@ class NodeDetailView(APIView):
                     }
                 )
                 
-                return Response(serializer.data)
+                response_serializer = NodeSerializer(
+                    updated_node,
+                    context={'request': request, 'include_optional_contents': True},
+                )
+                return Response(response_serializer.data)
             else:
                 knowledge_paths_logger.warning("Node update failed - validation errors", extra={
                     'user_id': request.user.id,
@@ -1191,6 +1229,51 @@ class NodeReorderView(APIView):
                 {'error': 'An error occurred while reordering nodes'}, 
                 status=status.HTTP_500_INTERNAL_SERVER_ERROR
             )
+
+
+def _optional_content_error(exc):
+    return Response(
+        {'error': exc.detail, 'code': exc.code},
+        status=exc.status_code,
+    )
+
+
+def _reader_block_response(block):
+    payload = {key: value for key, value in block.items() if key != 'status'}
+    return Response(payload, status=block['status'])
+
+
+class NodeOptionalContentReviewView(APIView):
+    """Check or clear the personal reviewed flag. It does not complete the node."""
+
+    permission_classes = [IsAuthenticated]
+
+    def _item(self, path_id, node_id, item_id):
+        return get_object_or_404(
+            NodeOptionalContent.objects.select_related('node__knowledge_path'),
+            pk=item_id,
+            node_id=node_id,
+            node__knowledge_path_id=path_id,
+        )
+
+    def post(self, request, path_id, node_id, item_id):
+        item = self._item(path_id, node_id, item_id)
+        blocked = reader_can_open_node(request, item.node)
+        if blocked is not None:
+            return _reader_block_response(blocked)
+        review = set_optional_content_reviewed(item, request.user, True)
+        return Response({
+            'reviewed': True,
+            'reviewed_at': review.reviewed_at,
+        })
+
+    def delete(self, request, path_id, node_id, item_id):
+        item = self._item(path_id, node_id, item_id)
+        blocked = reader_can_open_node(request, item.node)
+        if blocked is not None:
+            return _reader_block_response(blocked)
+        set_optional_content_reviewed(item, request.user, False)
+        return Response({'reviewed': False})
 
 
 class KnowledgePathSnapshotPreviewView(APIView):
