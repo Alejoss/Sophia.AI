@@ -1,0 +1,110 @@
+from datetime import timedelta
+
+from django.contrib.auth.models import User
+from django.urls import reverse
+from django.utils import timezone
+from rest_framework import status
+from rest_framework.test import APITestCase
+
+from knowledge_paths.models import KnowledgePath, Node
+from payments.models import Course, CoursePurchase, CourseStatus
+
+
+class CourseAulaAPITests(APITestCase):
+    def setUp(self):
+        self.staff = User.objects.create_user(
+            username='aulastaff', password='pass123', is_staff=True
+        )
+        self.student = User.objects.create_user(username='aulastudent', password='pass123')
+        self.stranger = User.objects.create_user(username='aulastranger', password='pass123')
+        self.path = KnowledgePath.objects.create(
+            title='Camino del aula',
+            author=self.staff,
+            is_visible=True,
+            reference_price=25,
+        )
+        Node.objects.create(
+            knowledge_path=self.path,
+            title='Primera misión',
+            media_type='TEXT',
+            order=1,
+        )
+        self.course = Course.objects.create(
+            code='aula-ciclo',
+            title='Curso del aula',
+            price_usd=40,
+            public_landing=True,
+            knowledge_path=self.path,
+            status=CourseStatus.ACTIVE,
+            starts_at=timezone.now() + timedelta(days=3),
+        )
+
+    def _enroll(self, user):
+        return CoursePurchase.objects.create(
+            user=user,
+            course=self.course,
+            price_amount=self.course.price_usd,
+            payment_status='PAID',
+        )
+
+    def test_stranger_cannot_open_the_classroom(self):
+        self.client.force_authenticate(user=self.stranger)
+        response = self.client.get(reverse('course-aula', kwargs={'course_code': self.course.code}))
+        self.assertEqual(response.status_code, status.HTTP_403_FORBIDDEN)
+        self.assertEqual(response.data['code'], 'enrollment_required')
+
+    def test_enrolled_student_waits_until_the_start_date(self):
+        self._enroll(self.student)
+        self.client.force_authenticate(user=self.student)
+
+        public = self.client.get(reverse('course-detail', kwargs={'course_code': self.course.code}))
+        self.assertEqual(public.status_code, status.HTTP_200_OK, public.data)
+        self.assertFalse(public.data['has_started'])
+        self.assertFalse(public.data['can_enter_aula'])
+        self.assertEqual(public.data['aula_path'], '/cursos/aula-ciclo/aula')
+
+        hub = self.client.get(reverse('course-aula', kwargs={'course_code': self.course.code}))
+        self.assertEqual(hub.status_code, status.HTTP_200_OK, hub.data)
+        self.assertFalse(hub.data['has_started'])
+        self.assertTrue(hub.data['is_enrolled'])
+        self.assertEqual(hub.data['progress']['total_nodes'], 1)
+        self.assertEqual(hub.data['next_mission']['title'], 'Primera misión')
+
+    def test_enrolled_student_enters_after_the_course_starts(self):
+        self.course.starts_at = timezone.now() - timedelta(hours=1)
+        self.course.save(update_fields=['starts_at'])
+        self._enroll(self.student)
+        self.client.force_authenticate(user=self.student)
+
+        public = self.client.get(reverse('course-detail', kwargs={'course_code': self.course.code}))
+        self.assertTrue(public.data['has_started'])
+        self.assertTrue(public.data['can_enter_aula'])
+
+        hub = self.client.get(reverse('course-aula', kwargs={'course_code': self.course.code}))
+        self.assertEqual(hub.status_code, status.HTTP_200_OK, hub.data)
+        self.assertTrue(hub.data['has_started'])
+
+    def test_staff_can_preview_before_the_start_date(self):
+        self.client.force_authenticate(user=self.staff)
+        public = self.client.get(reverse('course-detail', kwargs={'course_code': self.course.code}))
+        self.assertFalse(public.data['has_started'])
+        self.assertTrue(public.data['can_enter_aula'])
+        hub = self.client.get(reverse('course-aula', kwargs={'course_code': self.course.code}))
+        self.assertEqual(hub.status_code, status.HTTP_200_OK, hub.data)
+        self.assertTrue(hub.data['is_staff'])
+
+    def test_paid_path_opens_for_an_enrolled_student(self):
+        self._enroll(self.student)
+        self.client.force_authenticate(user=self.student)
+        url = f'/api/knowledge_paths/{self.path.id}/'
+
+        locked = self.client.get(url)
+        self.assertEqual(locked.status_code, status.HTTP_200_OK, locked.data)
+        self.assertFalse(locked.data['user_has_access'])
+
+        opened = self.client.get(url, {'course': self.course.code})
+        self.assertEqual(opened.status_code, status.HTTP_200_OK, opened.data)
+        self.assertTrue(opened.data['user_has_access'])
+
+        wrong = self.client.get(url, {'course': 'otro-curso'})
+        self.assertFalse(wrong.data['user_has_access'])

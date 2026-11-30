@@ -30,6 +30,11 @@ const scrollToHash = (event, id) => {
 };
 
 const COURSE_CODE = 'real-historia-bitcoin';
+const CHECKOUT_PATH = '/cursos/real-historia-bitcoin/checkout';
+
+const courseContentPath = (course) => (
+  course?.knowledge_path_id ? `/knowledge_path/${course.knowledge_path_id}` : ''
+);
 
 const formatCoursePrice = (amount) => {
   const value = Number(amount);
@@ -39,26 +44,71 @@ const formatCoursePrice = (amount) => {
   return `${text} USD`;
 };
 
+const EnrollmentAction = ({ course, offerState, tone }) => {
+  const { t } = useTranslation('courses');
+  const subscribed = Boolean(course?.viewer_is_subscribed);
+  const contentPath = courseContentPath(course);
+  const checkoutLabel = tone === 'hero' ? t('landing.enroll') : t('landing.subscribe');
+
+  if (subscribed && contentPath) {
+    return (
+      <Button
+        component={Link}
+        to={contentPath}
+        variant={tone === 'hero' ? 'text' : 'contained'}
+        endIcon={tone === 'hero' ? null : <ArrowForwardIcon />}
+        className={tone === 'hero'
+          ? 'brand-button brand-button-secondary'
+          : 'brand-button brand-button-primary'}
+      >
+        {t('landing.alreadySubscribed')}
+      </Button>
+    );
+  }
+
+  if (subscribed) {
+    return (
+      <Typography component="p" className="rhb-enrolled-note">
+        {t('landing.openingSoon')}
+      </Typography>
+    );
+  }
+
+  if (offerState !== 'ready') return null;
+
+  return (
+    <Button
+      component={Link}
+      to={CHECKOUT_PATH}
+      variant={tone === 'hero' ? 'text' : 'contained'}
+      endIcon={tone === 'hero' ? null : <ArrowForwardIcon />}
+      className={tone === 'hero'
+        ? 'brand-button brand-button-secondary'
+        : 'brand-button brand-button-primary'}
+    >
+      {checkoutLabel}
+    </Button>
+  );
+};
+
 const RealHistoriaBitcoinLanding = () => {
   const { t } = useTranslation('courses');
   const { intl } = useDateLocales();
-  const [priceLabel, setPriceLabel] = useState('');
+  const [course, setCourse] = useState(null);
   const [offerState, setOfferState] = useState('loading');
   const [liveEvents, setLiveEvents] = useState([]);
+  const priceLabel = offerState === 'ready' ? formatCoursePrice(course?.price_usd) : '';
+  const canEnter = Boolean(course?.can_enter_aula);
+  const aulaPath = course?.aula_path || `/cursos/${COURSE_CODE}/aula`;
 
   useEffect(() => {
     let cancelled = false;
     getCourse(COURSE_CODE)
-      .then((course) => {
+      .then((loaded) => {
         if (cancelled) return;
-        if (!course?.is_for_sale) {
-          setLiveEvents(Array.isArray(course.events) ? course.events : []);
-          setOfferState('closed');
-          return;
-        }
-        setPriceLabel(formatCoursePrice(course.price_usd));
-        setLiveEvents(Array.isArray(course.events) ? course.events : []);
-        setOfferState('ready');
+        setCourse(loaded);
+        setLiveEvents(Array.isArray(loaded?.events) ? loaded.events : []);
+        setOfferState(loaded?.is_for_sale ? 'ready' : 'closed');
       })
       .catch(() => {
         if (!cancelled) setOfferState('missing');
@@ -101,25 +151,39 @@ const RealHistoriaBitcoinLanding = () => {
               {t('landing.lead')}
             </Typography>
             <Box className="brand-hero-actions rhb-hero-actions">
-              <Button
-                variant="contained"
-                endIcon={<ArrowForwardIcon />}
-                href="#curso"
-                onClick={(event) => scrollToHash(event, 'curso')}
-                className="brand-button brand-button-primary"
-              >
-                {t('landing.explore')}
-              </Button>
-              {offerState !== 'closed' ? (
+              {canEnter ? (
                 <Button
                   component={Link}
-                  to="/cursos/real-historia-bitcoin/checkout"
+                  to={aulaPath}
+                  variant="contained"
+                  endIcon={<ArrowForwardIcon />}
+                  className="brand-button brand-button-primary"
+                >
+                  {t('landing.enter')}
+                </Button>
+              ) : (
+                <Button
+                  variant="contained"
+                  endIcon={<ArrowForwardIcon />}
+                  href="#curso"
+                  onClick={(event) => scrollToHash(event, 'curso')}
+                  className="brand-button brand-button-primary"
+                >
+                  {t('landing.explore')}
+                </Button>
+              )}
+              {canEnter ? (
+                <Button
                   variant="text"
+                  href="#curso"
+                  onClick={(event) => scrollToHash(event, 'curso')}
                   className="brand-button brand-button-secondary"
                 >
-                  {t('landing.enroll')}
+                  {t('landing.explore')}
                 </Button>
-              ) : null}
+              ) : (
+                <EnrollmentAction course={course} offerState={offerState} tone="hero" />
+              )}
             </Box>
             <div className="rhb-hero-signals" aria-label={t('landing.signalsAria')}>
               <span>{t('landing.signalStructured')}</span>
@@ -439,21 +503,27 @@ const RealHistoriaBitcoinLanding = () => {
             </Typography>
           ) : null}
           <Typography component="p" className="brand-section-lead rhb-centered-lead">
-            {offerState === 'closed'
-              ? t('landing.enrollClosed')
-              : t('landing.enrollOpen')}
+            {canEnter
+              ? t('landing.startedLead')
+              : offerState === 'closed' && !course?.viewer_is_subscribed
+                ? t('landing.enrollClosed')
+                : t('landing.enrollOpen')}
           </Typography>
-          {offerState !== 'closed' ? (
+          {canEnter ? (
             <div className="rhb-inline-cta">
               <Button
                 component={Link}
-                to="/cursos/real-historia-bitcoin/checkout"
+                to={aulaPath}
                 variant="contained"
                 endIcon={<ArrowForwardIcon />}
                 className="brand-button brand-button-primary"
               >
-                {t('landing.subscribe')}
+                {t('landing.enter')}
               </Button>
+            </div>
+          ) : course?.viewer_is_subscribed || offerState === 'ready' ? (
+            <div className="rhb-inline-cta">
+              <EnrollmentAction course={course} offerState={offerState} tone="section" />
             </div>
           ) : null}
         </Container>

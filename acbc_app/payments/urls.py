@@ -1,6 +1,13 @@
 from django.urls import path
 
 from payments import views
+from payments.views_course_admin import (
+    StaffCourseDetailView,
+    StaffCourseEventListCreateView,
+    StaffCourseEventUnlinkView,
+    StaffCourseListCreateView,
+)
+from payments.views_course_aula import CourseAulaMembersView, CourseAulaView
 from payments.views_transcript_generation import (
     TranscriptGenerationBchPaymentView,
     TranscriptGenerationBchVerifyView,
@@ -28,6 +35,12 @@ urlpatterns = [
         name='registration-bch-verify',
     ),
     path('courses/', views.PublicCourseListView.as_view(), name='course-list'),
+    path('courses/<slug:course_code>/aula/', CourseAulaView.as_view(), name='course-aula'),
+    path(
+        'courses/<slug:course_code>/aula/members/',
+        CourseAulaMembersView.as_view(),
+        name='course-aula-members',
+    ),
     path('courses/<slug:course_code>/', views.CourseDetailView.as_view(), name='course-detail'),
     path('course-purchases/', views.CoursePurchaseView.as_view(), name='course-purchase-create'),
     path('course-purchase/<int:purchase_id>/', views.CoursePurchasePaymentView.as_view(), name='course-purchase-payment-create'),
@@ -75,6 +88,18 @@ urlpatterns = [
     path('topic-purchase/<int:purchase_id>/bch/', views.TopicPurchaseBchPaymentView.as_view(), name='topic-purchase-bch'),
     path('topic-purchase/<int:purchase_id>/bch/verify/', views.TopicPurchaseBchVerifyView.as_view(), name='topic-purchase-bch-verify'),
     path('admin/bch-catalog/', views.AdminBchCatalogView.as_view(), name='admin-bch-catalog'),
+    path('admin/courses/', StaffCourseListCreateView.as_view(), name='staff-course-list'),
+    path('admin/courses/<slug:course_code>/', StaffCourseDetailView.as_view(), name='staff-course-detail'),
+    path(
+        'admin/courses/<slug:course_code>/events/',
+        StaffCourseEventListCreateView.as_view(),
+        name='staff-course-events',
+    ),
+    path(
+        'admin/courses/<slug:course_code>/events/<int:pk>/',
+        StaffCourseEventUnlinkView.as_view(),
+        name='staff-course-event-unlink',
+    ),
     path('admin/bch-orders/', views.AdminBchOrdersView.as_view(), name='admin-bch-orders'),
     path(
         'admin/bch-orders/<int:pk>/confirm/',

@@ -52,7 +52,7 @@ const BookClubAdminLayout = () => {
   if (error && !club) {
     return (
       <Box>
-        <Button component={RouterLink} to="/dashboard" sx={{ mb: 2 }}>
+        <Button component={RouterLink} to="/dashboard/programas" sx={{ mb: 2 }}>
           {tc('dashboardBack')}
         </Button>
         <Alert severity="error">{error}</Alert>
@@ -62,7 +62,7 @@ const BookClubAdminLayout = () => {
 
   return (
     <Box>
-      <Button component={RouterLink} to="/dashboard" sx={{ mb: 2 }}>
+      <Button component={RouterLink} to="/dashboard/programas" sx={{ mb: 2 }}>
         {t('bookClub.backToClubs')}
       </Button>
 

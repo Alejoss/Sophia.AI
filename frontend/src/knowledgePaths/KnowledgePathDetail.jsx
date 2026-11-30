@@ -46,6 +46,7 @@ import VoteComponent from '../votes/VoteComponent';
 import BookmarkButton from '../bookmarks/BookmarkButton';
 import KnowledgePathDetailSkeleton from '../components/KnowledgePathDetailSkeleton';
 import BookClubReturnLink from '../bookClubs/BookClubReturnLink';
+import CourseReturnLink from '../courses/CourseReturnLink';
 import LinkedBookClubBanner from '../bookClubs/LinkedBookClubBanner';
 import PathCheckout from '../payments/adapters/PathCheckout';
 import { useDateLocales } from '../hooks/useDateLocales';
@@ -60,7 +61,11 @@ const KnowledgePathDetail = () => {
   // Book-club context: propagate ?club=<slug> into node links so members
   // keep the "back to club" navigation while working through missions.
   const clubSlug = searchParams.get('club');
-  const clubQS = clubSlug ? `?club=${encodeURIComponent(clubSlug)}` : '';
+  const courseCode = searchParams.get('course');
+  const experienceParams = new URLSearchParams();
+  if (clubSlug) experienceParams.set('club', clubSlug);
+  if (courseCode) experienceParams.set('course', courseCode);
+  const experienceQS = experienceParams.toString() ? `?${experienceParams.toString()}` : '';
   const { authState } = useContext(AuthContext);
   const { handleAuthError, getErrorMessage } = useAuthErrorHandler({
     strategy: AUTH_ERROR_STRATEGY.REDIRECT,
@@ -123,7 +128,7 @@ const KnowledgePathDetail = () => {
       setError(null);
 
       try {
-        const data = await knowledgePathsApi.getKnowledgePath(pathId, { club: clubSlug });
+        const data = await knowledgePathsApi.getKnowledgePath(pathId, { club: clubSlug, course: courseCode });
         if (cancelled) return;
 
         setKnowledgePath(data);
@@ -149,7 +154,7 @@ const KnowledgePathDetail = () => {
     return () => {
       cancelled = true;
     };
-  }, [pathId, clubSlug, user?.username, authState.isAuthenticated, authState.user, handleAuthError, getErrorMessage, t]);
+  }, [pathId, clubSlug, courseCode, user?.username, authState.isAuthenticated, authState.user, handleAuthError, getErrorMessage, t]);
 
   const handleAddComment = async (e) => {
     e.preventDefault();
@@ -243,7 +248,7 @@ const KnowledgePathDetail = () => {
       const purchase = await knowledgePathsApi.createOrGetPurchase(pathId);
       setPathPurchaseId(purchase.id);
       if (purchase.is_paid || purchase.payment_status === 'PAID') {
-        const data = await knowledgePathsApi.getKnowledgePath(pathId, { club: clubSlug });
+        const data = await knowledgePathsApi.getKnowledgePath(pathId, { club: clubSlug, course: courseCode });
         setKnowledgePath(data);
         return;
       }
@@ -259,7 +264,7 @@ const KnowledgePathDetail = () => {
 
   const handlePaymentComplete = async () => {
     try {
-      const data = await knowledgePathsApi.getKnowledgePath(pathId, { club: clubSlug });
+      const data = await knowledgePathsApi.getKnowledgePath(pathId, { club: clubSlug, course: courseCode });
       setKnowledgePath(data);
       setPathPurchaseId(data.user_purchase_id || pathPurchaseId);
       setShowPaymentModal(false);
@@ -269,7 +274,7 @@ const KnowledgePathDetail = () => {
   };
 
   const needsPurchase = Boolean(
-    knowledgePath?.is_paid_path && !knowledgePath?.user_has_access && !isCreator && !clubSlug,
+    knowledgePath?.is_paid_path && !knowledgePath?.user_has_access && !isCreator && !clubSlug && !courseCode,
   );
 
   const handleViewCertificateRequests = () => {
@@ -465,6 +470,7 @@ const KnowledgePathDetail = () => {
   return (
     <Container maxWidth="lg" sx={{ py: { xs: 2, md: 4 } }}>
       {showReturnLink && <BookClubReturnLink sx={{ mb: 3 }} />}
+      {courseCode && <CourseReturnLink sx={{ mb: 3 }} />}
       <LinkedBookClubBanner clubs={linkedBookClubs} sx={{ mb: 3 }} />
 
       {/* Hero Header Section */}
@@ -778,7 +784,7 @@ const KnowledgePathDetail = () => {
                       <Box sx={{ flex: 1, minWidth: 0 }}>
                         {node.is_available ? (
                           <Link 
-                            to={`/knowledge_path/${pathId}/nodes/${node.id}${clubQS}`}
+                            to={`/knowledge_path/${pathId}/nodes/${node.id}${experienceQS}`}
                             style={{ 
                               textDecoration: 'none',
                               color: 'inherit'
@@ -860,7 +866,7 @@ const KnowledgePathDetail = () => {
                         {node.is_available && (
                           <IconButton
                             component={Link}
-                            to={`/knowledge_path/${pathId}/nodes/${node.id}${clubQS}`}
+                            to={`/knowledge_path/${pathId}/nodes/${node.id}${experienceQS}`}
                             color="primary"
                             size="small"
                           >

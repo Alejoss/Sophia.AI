@@ -2,7 +2,7 @@ from django.urls import path
 
 from content.views_social_preview import EventSocialPreviewView
 
-from events import featured, views
+from events import featured, subscription_banner, views
 
 app_name = "events"
 
@@ -13,6 +13,11 @@ urlpatterns = [
         name='event-social-preview',
     ),
     path('featured/', featured.CurrentFeaturedEventView.as_view(), name='event-featured-current'),
+    path(
+        'subscription-banner/',
+        subscription_banner.SubscriptionBannerView.as_view(),
+        name='event-subscription-banner',
+    ),
     path('admin/featured/', featured.AdminFeaturedEventListView.as_view(), name='admin-featured-events'),
     path(
         'admin/featured/events/',

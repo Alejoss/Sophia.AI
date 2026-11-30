@@ -46,10 +46,11 @@ const knowledgePathsApi = {
     }
   },
 
-  getKnowledgePath: async (pathId, { club, wallet } = {}) => {
+  getKnowledgePath: async (pathId, { club, course, wallet } = {}) => {
     try {
       const params = {};
       if (club) params.club = club;
+      if (course) params.course = course;
       if (wallet) params.wallet = wallet;
       const response = await axiosInstance.get(`/knowledge_paths/${pathId}/`, {
         params: Object.keys(params).length ? params : undefined,
@@ -215,10 +216,11 @@ const knowledgePathsApi = {
     }
   },
 
-  getNode: async (pathId, nodeId, { club, wallet } = {}) => {
+  getNode: async (pathId, nodeId, { club, course, wallet } = {}) => {
     try {
       const params = {};
       if (club) params.club = club;
+      if (course) params.course = course;
       if (wallet) params.wallet = wallet;
       const response = await axiosInstance.get(`/knowledge_paths/${pathId}/nodes/${nodeId}/`, {
         params: Object.keys(params).length ? params : undefined,
@@ -266,13 +268,16 @@ const knowledgePathsApi = {
     }
   },
 
-  markNodeCompleted: async (pathId, nodeId, { club } = {}) => {
+  markNodeCompleted: async (pathId, nodeId, { club, course } = {}) => {
     try {
+      const params = {};
+      if (club) params.club = club;
+      if (course) params.course = course;
 
       const response = await axiosInstance.post(
         `/knowledge_paths/${pathId}/nodes/${nodeId}/`,
         undefined,
-        { params: club ? { club } : undefined }
+        { params: Object.keys(params).length ? params : undefined }
       );
 
       return response.data;

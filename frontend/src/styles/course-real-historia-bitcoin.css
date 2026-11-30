@@ -143,6 +143,27 @@ html:has(.rhb-page) {
   margin-top: 40px;
 }
 
+.rhb-enrolled-note {
+  margin: 0;
+  max-width: 26rem;
+  color: var(--brand-ink);
+  font-size: 1.05rem;
+  font-weight: 700;
+  line-height: 1.45;
+}
+
+.rhb-hero .rhb-enrolled-note {
+  color: #f4f1ea;
+}
+
+.rhb-hero-actions.brand-hero-actions {
+  flex-wrap: wrap;
+}
+
+[data-theme='dark'] .brand-principle .rhb-enrolled-note {
+  color: #f4f1ea;
+}
+
 .rhb-centered-lead {
   max-width: 40rem;
   margin: 28px auto 0 !important;

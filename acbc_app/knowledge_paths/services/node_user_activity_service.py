@@ -29,7 +29,7 @@ def has_completed_quiz(user, quiz):
     ).exists()
 
 
-def is_node_available_for_user(node, user, book_club=None, wallet_address=None):
+def is_node_available_for_user(node, user, book_club=None, wallet_address=None, course=None):
     """
     Check if a node is available for a user based on completion of preceding nodes and quizzes,
     or if the user is the creator of the knowledge path.
@@ -45,6 +45,8 @@ def is_node_available_for_user(node, user, book_club=None, wallet_address=None):
     # bypass both the club schedule and sequential unlock rules.
     if book_club and book_club.user_can_manage(user):
         return True
+    if course and (getattr(user, 'is_staff', False) or getattr(user, 'is_superuser', False)):
+        return True
     if node.knowledge_path.author_id == getattr(user, 'id', None):
         return True
 
@@ -53,6 +55,7 @@ def is_node_available_for_user(node, user, book_club=None, wallet_address=None):
         node.knowledge_path,
         book_club=book_club,
         wallet_address=wallet_address,
+        course=course,
     ):
         return False
 
@@ -178,7 +181,7 @@ def notify_if_knowledge_path_completed(user, knowledge_path):
     return True
 
 
-def get_knowledge_path_progress(user, knowledge_path, book_club=None):
+def get_knowledge_path_progress(user, knowledge_path, book_club=None, course=None):
     """
     Get detailed progress information for a knowledge path.
     
@@ -212,7 +215,9 @@ def get_knowledge_path_progress(user, knowledge_path, book_club=None):
             'node_id': node.id,
             'title': node.title,
             'is_completed': is_node_completed_by_user(node, user),
-            'is_available': is_node_available_for_user(node, user, book_club=book_club),
+            'is_available': is_node_available_for_user(
+                node, user, book_club=book_club, course=course
+            ),
             'order': node.order
         }
         if book_club:

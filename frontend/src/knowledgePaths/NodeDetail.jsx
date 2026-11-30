@@ -5,6 +5,7 @@ import knowledgePathsApi from '../api/knowledgePathsApi';
 import contentApi from '../api/contentApi';
 import ContentDisplay from '../content/ContentDisplay';
 import BookClubReturnLink from '../bookClubs/BookClubReturnLink';
+import CourseReturnLink from '../courses/CourseReturnLink';
 import { getUserFromLocalStorage } from '../context/localStorageUtils';
 import { Box, Typography, Alert, Chip, CircularProgress, Button, Stack, Paper, Container, Link as MuiLink } from '@mui/material';
 import ImageIcon from '@mui/icons-material/Image';
@@ -21,7 +22,11 @@ const NodeDetail = () => {
   // Book-club context: keep ?club=<slug> across node navigation so members
   // can always return to the club hub.
   const clubSlug = searchParams.get('club');
-  const clubQS = clubSlug ? `?club=${encodeURIComponent(clubSlug)}` : '';
+  const courseCode = searchParams.get('course');
+  const experienceParams = new URLSearchParams();
+  if (clubSlug) experienceParams.set('club', clubSlug);
+  if (courseCode) experienceParams.set('course', courseCode);
+  const experienceQS = experienceParams.toString() ? `?${experienceParams.toString()}` : '';
   const [node, setNode] = useState(null);
   const [nodeContent, setNodeContent] = useState(null);
   const [knowledgePath, setKnowledgePath] = useState(null);
@@ -40,8 +45,8 @@ const NodeDetail = () => {
       try {
         // Fetch node and path data first
         const [nodeData, pathData] = await Promise.all([
-        knowledgePathsApi.getNode(pathId, nodeId, { club: clubSlug }),
-        knowledgePathsApi.getKnowledgePath(pathId, { club: clubSlug })]
+        knowledgePathsApi.getNode(pathId, nodeId, { club: clubSlug, course: courseCode }),
+        knowledgePathsApi.getKnowledgePath(pathId, { club: clubSlug, course: courseCode })]
         );
 
         if (!isMounted) return;
@@ -106,13 +111,13 @@ const NodeDetail = () => {
 
       isMounted = false;
     };
-  }, [pathId, nodeId, clubSlug, t, intl]);
+  }, [pathId, nodeId, clubSlug, courseCode, t, intl]);
 
   const handleComplete = async () => {
 
     let response;
     try {
-      response = await knowledgePathsApi.markNodeCompleted(pathId, nodeId, { club: clubSlug });
+      response = await knowledgePathsApi.markNodeCompleted(pathId, nodeId, { club: clubSlug, course: courseCode });
 
 
       // Backend returns {"message": "Node completed successfully"}
@@ -130,9 +135,9 @@ const NodeDetail = () => {
       return;
     }
     if (nextNode) {
-      navigate(`/knowledge_path/${pathId}/nodes/${nextNode.id}${clubQS}`);
+      navigate(`/knowledge_path/${pathId}/nodes/${nextNode.id}${experienceQS}`);
     } else {
-      navigate(`/knowledge_path/${pathId}${clubQS}`);
+      navigate(`/knowledge_path/${pathId}${experienceQS}`);
     }
   };
 
@@ -142,6 +147,7 @@ const NodeDetail = () => {
     return (
       <Container maxWidth="md" sx={{ py: 3 }}>
         <BookClubReturnLink sx={{ mb: 2.5 }} />
+        <CourseReturnLink sx={{ mb: 2.5 }} />
         <Alert severity="error">{error}</Alert>
       </Container>);
 
@@ -171,12 +177,13 @@ const NodeDetail = () => {
     <Container sx={{ py: { xs: 2, md: 4 }, px: { xs: 1, md: 3 } }}>
       <Box sx={{ maxWidth: 672, mx: 'auto' }}>
         <BookClubReturnLink sx={{ mb: 2.5 }} />
+        <CourseReturnLink sx={{ mb: 2.5 }} />
 
         {/* Breadcrumb Navigation */}
         <Typography variant="body2" sx={{ mb: 2 }}>
           <MuiLink
             component={Link}
-            to={`/knowledge_path/${pathId}${clubQS}`}
+            to={`/knowledge_path/${pathId}${experienceQS}`}
             underline="hover"
             color="primary"
             sx={{ fontWeight: 500 }}>
@@ -256,7 +263,7 @@ const NodeDetail = () => {
             {prevNode &&
             <Button
               variant="outlined"
-              onClick={() => navigate(`/knowledge_path/${pathId}/nodes/${prevNode.id}${clubQS}`)}
+              onClick={() => navigate(`/knowledge_path/${pathId}/nodes/${prevNode.id}${experienceQS}`)}
               sx={{ textTransform: 'none', minWidth: { xs: '100%', sm: 'auto' } }}>
               
                 {t('node.previous')}
@@ -274,7 +281,7 @@ const NodeDetail = () => {
             }
             <Button
               component={Link}
-              to={`/knowledge_path/${pathId}${clubQS}`}
+              to={`/knowledge_path/${pathId}${experienceQS}`}
               variant="outlined"
               color="inherit"
               sx={{ textTransform: 'none', minWidth: { xs: '100%', sm: 'auto' } }}>
@@ -289,7 +296,7 @@ const NodeDetail = () => {
                 if (node.quizzes && node.quizzes.length > 0) {
                   navigate(`/quizzes/${node.quizzes[0].id}`);
                 } else if (nextNode) {
-                  navigate(`/knowledge_path/${pathId}/nodes/${nextNode.id}${clubQS}`);
+                  navigate(`/knowledge_path/${pathId}/nodes/${nextNode.id}${experienceQS}`);
                 }
               }}
               disabled={!nextNode && !node.quizzes?.length}

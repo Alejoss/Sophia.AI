@@ -12,7 +12,7 @@ const MessagesLayout = () => {
     const theme = useTheme();
     const isMobile = useMediaQuery(theme.breakpoints.down('md'));
     const { authState } = useContext(AuthContext);
-    const currentUser = authState.user;
+    const currentUser = authState?.user ?? null;
 
     const handleThreadSelect = (nextUserId) => {
         navigate(`/messages/thread/${nextUserId}`);
