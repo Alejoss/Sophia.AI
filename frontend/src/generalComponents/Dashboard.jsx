@@ -4,13 +4,9 @@ import { Box, Tab, Tabs, Typography, CircularProgress } from '@mui/material';
 import { useTranslation } from 'react-i18next';
 import { AuthContext } from '../context/AuthContext';
 import TopicCreationRequestsAdmin from '../topics/TopicCreationRequestsAdmin';
-import BookClubsDashboardAdmin from '../bookClubs/BookClubsDashboardAdmin';
 
 export const DashboardHome = () => (
-  <>
-    <BookClubsDashboardAdmin />
-    <TopicCreationRequestsAdmin embedded />
-  </>
+  <TopicCreationRequestsAdmin embedded />
 );
 
 const showDashboardTabs = (pathname) =>
@@ -23,7 +19,8 @@ const showDashboardTabs = (pathname) =>
   || pathname.startsWith('/dashboard/pagos-bch')
   || pathname.startsWith('/dashboard/snapshots')
   || pathname.startsWith('/dashboard/certificados')
-  || pathname.startsWith('/dashboard/credenciales');
+  || pathname.startsWith('/dashboard/credenciales')
+  || pathname.startsWith('/dashboard/programas');
 
 const dashboardTabValue = (pathname) => {
   if (pathname.startsWith('/dashboard/suscriptores')) return 'subscribers';
@@ -35,6 +32,7 @@ const dashboardTabValue = (pathname) => {
   if (pathname.startsWith('/dashboard/certificados') || pathname.startsWith('/dashboard/credenciales')) {
     return 'certificates';
   }
+  if (pathname.startsWith('/dashboard/programas')) return 'programs';
   return 'home';
 };
 
@@ -82,6 +80,12 @@ const Dashboard = () => {
               value="home"
               component={RouterLink}
               to="/dashboard"
+            />
+            <Tab
+              label={t('dashboard.programs')}
+              value="programs"
+              component={RouterLink}
+              to="/dashboard/programas"
             />
             <Tab
               label={t('dashboard.subscribers')}

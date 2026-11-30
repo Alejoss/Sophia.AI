@@ -45,6 +45,8 @@ const RealHistoriaBitcoinLanding = () => {
   const [priceLabel, setPriceLabel] = useState('');
   const [offerState, setOfferState] = useState('loading');
   const [liveEvents, setLiveEvents] = useState([]);
+  const [canEnter, setCanEnter] = useState(false);
+  const [aulaPath, setAulaPath] = useState('');
 
   useEffect(() => {
     let cancelled = false;
@@ -54,11 +56,13 @@ const RealHistoriaBitcoinLanding = () => {
         if (!course?.is_for_sale) {
           setLiveEvents(Array.isArray(course.events) ? course.events : []);
           setOfferState('closed');
-          return;
+        } else {
+          setPriceLabel(formatCoursePrice(course.price_usd));
+          setLiveEvents(Array.isArray(course.events) ? course.events : []);
+          setOfferState('ready');
         }
-        setPriceLabel(formatCoursePrice(course.price_usd));
-        setLiveEvents(Array.isArray(course.events) ? course.events : []);
-        setOfferState('ready');
+        setCanEnter(Boolean(course?.can_enter_aula));
+        setAulaPath(course?.aula_path || `/cursos/${COURSE_CODE}/aula`);
       })
       .catch(() => {
         if (!cancelled) setOfferState('missing');
@@ -101,16 +105,37 @@ const RealHistoriaBitcoinLanding = () => {
               {t('landing.lead')}
             </Typography>
             <Box className="brand-hero-actions rhb-hero-actions">
-              <Button
-                variant="contained"
-                endIcon={<ArrowForwardIcon />}
-                href="#curso"
-                onClick={(event) => scrollToHash(event, 'curso')}
-                className="brand-button brand-button-primary"
-              >
-                {t('landing.explore')}
-              </Button>
-              {offerState !== 'closed' ? (
+              {canEnter ? (
+                <Button
+                  component={Link}
+                  to={aulaPath}
+                  variant="contained"
+                  endIcon={<ArrowForwardIcon />}
+                  className="brand-button brand-button-primary"
+                >
+                  {t('landing.enter')}
+                </Button>
+              ) : (
+                <Button
+                  variant="contained"
+                  endIcon={<ArrowForwardIcon />}
+                  href="#curso"
+                  onClick={(event) => scrollToHash(event, 'curso')}
+                  className="brand-button brand-button-primary"
+                >
+                  {t('landing.explore')}
+                </Button>
+              )}
+              {canEnter ? (
+                <Button
+                  variant="text"
+                  href="#curso"
+                  onClick={(event) => scrollToHash(event, 'curso')}
+                  className="brand-button brand-button-secondary"
+                >
+                  {t('landing.explore')}
+                </Button>
+              ) : offerState !== 'closed' ? (
                 <Button
                   component={Link}
                   to="/cursos/real-historia-bitcoin/checkout"
@@ -439,11 +464,25 @@ const RealHistoriaBitcoinLanding = () => {
             </Typography>
           ) : null}
           <Typography component="p" className="brand-section-lead rhb-centered-lead">
-            {offerState === 'closed'
-              ? t('landing.enrollClosed')
-              : t('landing.enrollOpen')}
+            {canEnter
+              ? t('landing.startedLead')
+              : offerState === 'closed'
+                ? t('landing.enrollClosed')
+                : t('landing.enrollOpen')}
           </Typography>
-          {offerState !== 'closed' ? (
+          {canEnter ? (
+            <div className="rhb-inline-cta">
+              <Button
+                component={Link}
+                to={aulaPath}
+                variant="contained"
+                endIcon={<ArrowForwardIcon />}
+                className="brand-button brand-button-primary"
+              >
+                {t('landing.enter')}
+              </Button>
+            </div>
+          ) : offerState !== 'closed' ? (
             <div className="rhb-inline-cta">
               <Button
                 component={Link}

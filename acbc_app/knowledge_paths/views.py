@@ -26,7 +26,12 @@ from content.models import Content, ContentProfile
 from django.db import IntegrityError, transaction
 from django.db import models
 from django.utils import timezone
-from knowledge_paths.services.access_service import user_has_path_access, wallet_from_request
+from knowledge_paths.services.access_service import (
+    resolve_course_for_path,
+    user_has_path_access,
+    wallet_from_request,
+)
+from book_clubs.services import resolve_book_club_context, is_node_released_for_club
 from knowledge_paths.services.node_user_activity_service import mark_node_as_completed, get_knowledge_path_progress, is_node_available_for_user
 from knowledge_paths.services.snapshot_preview import (
     preview_knowledge_path_snapshot,
@@ -49,7 +54,6 @@ from django.contrib.contenttypes.models import ContentType
 from django.db.models import Prefetch
 from votes.models import VoteCount, Vote
 from profiles.models import UserNodeCompletion
-from book_clubs.services import resolve_book_club_context, is_node_released_for_club
 import json
 import logging
 from utils.logging_utils import knowledge_paths_logger, log_error, log_business_event, log_performance_metric
@@ -435,9 +439,14 @@ class KnowledgePathDetailView(APIView):
                 request.user,
                 request.query_params.get('club'),
             )
+            course = resolve_course_for_path(
+                knowledge_path,
+                request.user,
+                request.query_params.get('course'),
+            )
             serializer = KnowledgePathSerializer(
                 knowledge_path,
-                context={'request': request, 'book_club': book_club},
+                context={'request': request, 'book_club': book_club, 'course': course},
             )
             
             knowledge_paths_logger.debug("Knowledge path detail retrieved", extra={
@@ -771,11 +780,17 @@ class NodeDetailView(APIView):
                 request.user,
                 request.query_params.get('club'),
             )
+            course = resolve_course_for_path(
+                knowledge_path,
+                request.user,
+                request.query_params.get('course'),
+            )
             if not user_has_path_access(
                 request.user,
                 knowledge_path,
                 book_club=book_club,
                 wallet_address=wallet_from_request(request),
+                course=course,
             ):
                 return Response(
                     {
@@ -800,7 +815,7 @@ class NodeDetailView(APIView):
                     )
             serializer = NodeSerializer(
                 node,
-                context={'request': request, 'book_club': book_club},
+                context={'request': request, 'book_club': book_club, 'course': course},
             )
             
             knowledge_paths_logger.debug("Node detail retrieved", extra={
@@ -840,6 +855,11 @@ class NodeDetailView(APIView):
                 request.user,
                 request.query_params.get('club'),
             )
+            course = resolve_course_for_path(
+                knowledge_path,
+                request.user,
+                request.query_params.get('course'),
+            )
             
             knowledge_paths_logger.info("Node completion request", extra={
                 'user_id': request.user.id,
@@ -854,6 +874,7 @@ class NodeDetailView(APIView):
                 request.user,
                 book_club=book_club,
                 wallet_address=wallet_from_request(request),
+                course=course,
             ):
                 knowledge_paths_logger.warning("Node completion denied - node not available", extra={
                     'user_id': request.user.id,

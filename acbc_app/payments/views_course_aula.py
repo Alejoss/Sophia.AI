@@ -1,0 +1,183 @@
+"""Student hub for a course. Same shape as a reading club, without Telegram."""
+
+from django.db.models import Q
+from django.shortcuts import get_object_or_404
+from django.utils import timezone
+from rest_framework.permissions import IsAuthenticated
+from rest_framework.response import Response
+from rest_framework import status
+from rest_framework.views import APIView
+
+from knowledge_paths.services.node_user_activity_service import get_knowledge_path_progress
+from payments.models import Course, CourseEvent
+
+
+def _media_url(request, field):
+    if not field:
+        return None
+    try:
+        url = field.url
+    except ValueError:
+        return None
+    if request is not None and url.startswith('/'):
+        return request.build_absolute_uri(url)
+    return url
+
+
+def _course_or_404(code):
+    return get_object_or_404(
+        Course.objects.select_related('knowledge_path', 'topic'),
+        code=code,
+    )
+
+
+def _require_entry(course, user):
+    if course.user_can_enter(user):
+        return None
+    return Response(
+        {
+            'detail': 'Inscríbete para entrar al curso.',
+            'code': 'enrollment_required',
+        },
+        status=status.HTTP_403_FORBIDDEN,
+    )
+
+
+def _event_payload(link, request):
+    event = link.event
+    return {
+        'id': link.id,
+        'event_id': event.id,
+        'title': event.title,
+        'description': event.description,
+        'date_start': event.date_start,
+        'date_end': event.date_end,
+        'date_start_has_time': event.date_start_has_time,
+        'date_end_has_time': event.date_end_has_time,
+        'is_visible': event.is_visible,
+        'image': _media_url(request, event.image),
+    }
+
+
+def _upcoming_events(course):
+    now = timezone.now()
+    today = now.date()
+    upcoming = (
+        Q(event__date_start__isnull=True)
+        | Q(event__date_start_has_time=False, event__date_start__date__gte=today)
+        | Q(event__date_start_has_time=True, event__date_start__gte=now)
+    )
+    return (
+        CourseEvent.objects.filter(course=course, event__deleted=False)
+        .filter(upcoming)
+        .select_related('event')
+        .order_by('event__date_start', 'created_at')
+    )
+
+
+class CourseAulaView(APIView):
+    permission_classes = [IsAuthenticated]
+
+    def get(self, request, course_code):
+        course = _course_or_404(course_code)
+        denied = _require_entry(course, request.user)
+        if denied:
+            return denied
+
+        progress = {
+            'completed_nodes': 0,
+            'total_nodes': course.knowledge_path.nodes.count() if course.knowledge_path_id else 0,
+            'percentage': 0,
+            'is_completed': False,
+            'nodes_progress': [],
+        }
+        next_mission = None
+        if course.knowledge_path_id:
+            raw = get_knowledge_path_progress(
+                request.user,
+                course.knowledge_path,
+                course=course,
+            )
+            nodes_by_id = {node.id: node for node in course.knowledge_path.nodes.all()}
+            progress = {
+                'completed_nodes': raw['completed_nodes'],
+                'total_nodes': raw['total_nodes'],
+                'percentage': raw['completion_percentage'],
+                'is_completed': raw['is_completed'],
+                'nodes_progress': raw['nodes_progress'],
+            }
+            for node_data in raw['nodes_progress']:
+                if node_data.get('is_completed'):
+                    continue
+                node = nodes_by_id.get(node_data['node_id'])
+                next_mission = {
+                    'node_id': node_data['node_id'],
+                    'title': node_data['title'],
+                    'order': node_data['order'],
+                    'path_id': course.knowledge_path_id,
+                    'description': (node.description or '') if node else '',
+                    'locked': not node_data.get('is_available', False),
+                }
+                break
+
+        links = list(
+            CourseEvent.objects.filter(course=course, event__deleted=False)
+            .select_related('event')
+            .order_by('event__date_start', 'created_at')
+        )
+        upcoming = _upcoming_events(course).first()
+        member_count = course.purchases.filter(payment_status='PAID', user__isnull=False).count()
+
+        return Response({
+            'course': {
+                'code': course.code,
+                'title': course.title,
+                'description': course.description,
+                'cover_image': _media_url(request, course.cover_image),
+                'starts_at': course.starts_at,
+                'ends_at': course.ends_at,
+                'status': course.status,
+                'knowledge_path': course.knowledge_path_id,
+                'knowledge_path_title': course.knowledge_path.title if course.knowledge_path_id else None,
+                'topic': course.topic_id,
+                'topic_title': course.topic.title if course.topic_id else None,
+            },
+            'is_enrolled': course.user_is_enrolled(request.user),
+            'is_staff': bool(request.user.is_staff or request.user.is_superuser),
+            'can_participate': True,
+            'has_started': course.has_started(),
+            'progress': progress,
+            'next_mission': next_mission,
+            'next_event': _event_payload(upcoming, request) if upcoming else None,
+            'events': [_event_payload(link, request) for link in links],
+            'quick_links': {
+                'knowledge_path_id': course.knowledge_path_id,
+                'topic_id': course.topic_id,
+            },
+            'member_count': member_count,
+        })
+
+
+class CourseAulaMembersView(APIView):
+    permission_classes = [IsAuthenticated]
+
+    def get(self, request, course_code):
+        course = _course_or_404(course_code)
+        denied = _require_entry(course, request.user)
+        if denied:
+            return denied
+        purchases = (
+            course.purchases.filter(payment_status='PAID', user__isnull=False)
+            .select_related('user', 'user__profile')
+            .order_by('created_at')
+        )
+        members = []
+        for purchase in purchases:
+            user = purchase.user
+            profile = getattr(user, 'profile', None)
+            members.append({
+                'id': user.id,
+                'username': user.username,
+                'description': (profile.profile_description or '') if profile else '',
+            })
+        return Response(members)

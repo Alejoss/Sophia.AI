@@ -44,7 +44,8 @@
     "featuredEvent": "Featured event",
     "bchPayments": "BCH payments",
     "snapshots": "Snapshots",
-    "certificates": "Certificates"
+    "certificates": "Certificates",
+    "programs": "Clubs and courses"
   },
   "bookClub": {
     "home": "Home",
@@ -53,7 +54,7 @@
     "community": "Community",
     "investigation": "Investigation",
     "meetings": "Meetings",
-    "backToClubs": "← Reading clubs",
+    "backToClubs": "← Clubs and courses",
     "editBySection": "Edit the club by section",
     "general": "General",
     "connections": "Connections",

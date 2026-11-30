@@ -165,11 +165,18 @@ class CryptoPayment(models.Model):
         return None
 
 
-class Course(models.Model):
-    """A course offered for sale. The price lives on this row, edited in admin.
+class CourseStatus(models.TextChoices):
+    DRAFT = 'draft', 'Draft'
+    ACTIVE = 'active', 'Active'
+    CLOSED = 'closed', 'Closed'
 
-    Like a reading club, a course can point at one knowledge path and at
-    several live events. Those links do not replace the course price.
+
+class Course(models.Model):
+    """A course offered for sale. The price lives on this row.
+
+    Like a reading club, a course can point at one knowledge path, one
+    topic, and several live events. Those links do not replace the course price.
+    The student hub lives at /cursos/{code}/aula. It has no Telegram group.
     """
 
     code = models.SlugField(max_length=64, unique=True)
@@ -197,6 +204,23 @@ class Course(models.Model):
         blank=True,
         help_text='Optional path whose missions belong to this course.',
     )
+    topic = models.ForeignKey(
+        'content.Topic',
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name='courses',
+        help_text='Tema de investigación vinculado a este curso.',
+    )
+    description = models.TextField(blank=True)
+    cover_image = models.ImageField(upload_to='course_covers/', null=True, blank=True)
+    starts_at = models.DateTimeField(null=True, blank=True)
+    ends_at = models.DateTimeField(null=True, blank=True)
+    status = models.CharField(
+        max_length=20,
+        choices=CourseStatus.choices,
+        default=CourseStatus.ACTIVE,
+    )
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 
@@ -218,6 +242,39 @@ class Course(models.Model):
         if self.code == 'crowdfunded-investigations':
             return '/knowledge_path/funding'
         return f'/cursos/{self.code}'
+
+    @property
+    def aula_path(self):
+        return f'/cursos/{self.code}/aula'
+
+    def has_started(self, now=None):
+        """True once the cycle is open. An active course without a start date has not started."""
+        now = now or timezone.now()
+        if self.status == CourseStatus.CLOSED:
+            return True
+        if self.status != CourseStatus.ACTIVE or not self.starts_at:
+            return False
+        return self.starts_at <= now
+
+    def user_is_enrolled(self, user):
+        if not user or not getattr(user, 'is_authenticated', False):
+            return False
+        return self.purchases.filter(user=user, payment_status='PAID').exists()
+
+    def user_can_enter(self, user):
+        if not user or not getattr(user, 'is_authenticated', False):
+            return False
+        if user.is_staff or user.is_superuser:
+            return True
+        return self.user_is_enrolled(user)
+
+    def user_can_open_aula(self, user):
+        """Staff can preview before the start date. Students enter once it has started."""
+        if not self.user_can_enter(user):
+            return False
+        if user.is_staff or user.is_superuser:
+            return True
+        return self.has_started()
 
 
 class CourseEvent(models.Model):

@@ -84,10 +84,10 @@ class CourseEventInline(admin.TabularInline):
 
 @admin.register(Course)
 class CourseAdmin(admin.ModelAdmin):
-    list_display = ('code', 'title', 'price_usd', 'sales_enabled', 'public_landing', 'knowledge_path', 'updated_at')
+    list_display = ('code', 'title', 'price_usd', 'sales_enabled', 'public_landing', 'knowledge_path', 'topic', 'updated_at')
     list_editable = ('price_usd', 'sales_enabled', 'public_landing')
     search_fields = ('code', 'title')
-    raw_id_fields = ('knowledge_path',)
+    raw_id_fields = ('knowledge_path', 'topic')
     readonly_fields = ('created_at', 'updated_at')
     inlines = [CourseEventInline]
 

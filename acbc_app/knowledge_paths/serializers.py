@@ -67,6 +67,7 @@ class NodeSerializer(serializers.ModelSerializer):
             request.user,
             book_club=self.context.get('book_club'),
             wallet_address=wallet_from_request(request),
+            course=self.context.get('course'),
         )
 
     def get_club_opens_at(self, obj):
@@ -107,6 +108,7 @@ class NodeSerializer(serializers.ModelSerializer):
             instance.knowledge_path,
             book_club=self.context.get('book_club'),
             wallet_address=wallet_from_request(request),
+            course=self.context.get('course'),
         ):
             # Do not leak quiz answers or content IDs behind the paywall.
             data['quizzes'] = []
@@ -172,6 +174,7 @@ class KnowledgePathSerializer(serializers.ModelSerializer):
             obj,
             book_club=self.context.get('book_club'),
             wallet_address=wallet_from_request(request),
+            course=self.context.get('course'),
         )
 
     def get_user_purchase_status(self, obj):
@@ -201,6 +204,7 @@ class KnowledgePathSerializer(serializers.ModelSerializer):
             request.user,
             obj,
             book_club=self.context.get('book_club'),
+            course=self.context.get('course'),
         )
         
         return {

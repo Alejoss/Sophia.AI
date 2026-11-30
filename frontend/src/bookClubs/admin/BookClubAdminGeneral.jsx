@@ -219,7 +219,7 @@ const BookClubAdminGeneral = ({ mode = 'edit' }) => {
     <Box>
       {isCreate && (
         <>
-          <Button component={RouterLink} to="/dashboard" sx={{ mb: 2 }}>
+          <Button component={RouterLink} to="/dashboard/programas" sx={{ mb: 2 }}>
             {t('dashboardBack')}
           </Button>
           <Typography variant="h4" gutterBottom>

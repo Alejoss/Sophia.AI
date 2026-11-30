@@ -62,7 +62,7 @@
   "readersSuffix_one": " · {{count}} lector",
   "readersSuffix_other": " · {{count}} lectores",
   "backToClub": "Volver a «{{title}}»",
-  "dashboardBack": "← Dashboard",
+  "dashboardBack": "← Clubes y cursos",
   "media": {
     "VIDEO": "Videos",
     "IMAGE": "Imágenes",

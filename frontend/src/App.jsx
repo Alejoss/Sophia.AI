@@ -32,6 +32,13 @@ import BookClubIntroduction from './bookClubs/BookClubIntroduction.jsx';
 import DiscussionQuestionsList from './bookClubs/DiscussionQuestionsList.jsx';
 import DiscussionQuestionDetail from './bookClubs/DiscussionQuestionDetail.jsx';
 import BookClubMeetings from './bookClubs/BookClubMeetings.jsx';
+import CourseAulaLayout from './courses/aula/CourseAulaLayout.jsx';
+import CourseAulaOverview from './courses/aula/CourseAulaOverview.jsx';
+import CourseAulaMissions from './courses/aula/CourseAulaMissions.jsx';
+import CourseAulaForum from './courses/aula/CourseAulaForum.jsx';
+import CourseAulaCommunity from './courses/aula/CourseAulaCommunity.jsx';
+import CourseAulaInvestigation from './courses/aula/CourseAulaInvestigation.jsx';
+import CourseAulaMeetings from './courses/aula/CourseAulaMeetings.jsx';
 import BookClubAdminLayout from './bookClubs/admin/BookClubAdminLayout.jsx';
 import BookClubAdminGeneral from './bookClubs/admin/BookClubAdminGeneral.jsx';
 import BookClubAdminConnections from './bookClubs/admin/BookClubAdminConnections.jsx';
@@ -39,6 +46,11 @@ import BookClubAdminMissions from './bookClubs/admin/BookClubAdminMissions.jsx';
 import BookClubAdminMeetings from './bookClubs/admin/BookClubAdminMeetings.jsx';
 import BookClubAdminQuestions from './bookClubs/admin/BookClubAdminQuestions.jsx';
 import BookClubAdminMembers from './bookClubs/admin/BookClubAdminMembers.jsx';
+import ProgramsDashboard from './generalComponents/ProgramsDashboard.jsx';
+import CourseAdminLayout from './courses/admin/CourseAdminLayout.jsx';
+import CourseAdminGeneral from './courses/admin/CourseAdminGeneral.jsx';
+import CourseAdminConnections from './courses/admin/CourseAdminConnections.jsx';
+import CourseAdminMeetings from './courses/admin/CourseAdminMeetings.jsx';
 import MainLayout from './layouts/MainLayout.jsx';
 import ProfilePageLayout from './layouts/ProfilePageLayout.jsx';
 import Profile from './profiles/Profile.jsx';
@@ -202,6 +214,14 @@ const AppContent = () => {
             <Route path="preguntas/:questionId" element={<BookClubForoQuestionRedirect />} />
             <Route path="reuniones" element={<BookClubMeetings />} />
           </Route>
+          <Route path="cursos/:code/aula" element={<CourseAulaLayout />}>
+            <Route index element={<CourseAulaOverview />} />
+            <Route path="misiones" element={<CourseAulaMissions />} />
+            <Route path="foro" element={<CourseAulaForum />} />
+            <Route path="comunidad" element={<CourseAulaCommunity />} />
+            <Route path="investigacion" element={<CourseAulaInvestigation />} />
+            <Route path="reuniones" element={<CourseAulaMeetings />} />
+          </Route>
           <Route element={<MainLayout />}>
             <Route
               path="/"
@@ -299,6 +319,14 @@ const AppContent = () => {
               <Route path="snapshots" element={<KnowledgePathSnapshotsDashboard />} />
               <Route path="certificados" element={<EthereumCredentialsDashboard />} />
               <Route path="credenciales" element={<Navigate to="/dashboard/certificados" replace />} />
+              <Route path="programas" element={<ProgramsDashboard />} />
+              <Route path="cursos/nuevo" element={<CourseAdminGeneral mode="create" />} />
+              <Route path="cursos/:code" element={<CourseAdminLayout />}>
+                <Route index element={<Navigate to="general" replace />} />
+                <Route path="general" element={<CourseAdminGeneral />} />
+                <Route path="conexiones" element={<CourseAdminConnections />} />
+                <Route path="reuniones" element={<CourseAdminMeetings />} />
+              </Route>
               <Route path="book-clubs/nuevo" element={<BookClubAdminGeneral mode="create" />} />
               <Route path="book-clubs/:slug" element={<BookClubAdminLayout />}>
                 <Route index element={<Navigate to="general" replace />} />

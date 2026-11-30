@@ -275,7 +275,7 @@ class EventRegistrationPaymentView(APIView):
         return Response(CryptoPaymentSerializer(payment).data, status=status.HTTP_201_CREATED)
 
 
-def _course_payload(course: Course) -> dict:
+def _course_payload(course: Course, user=None) -> dict:
     path = course.knowledge_path
     events = []
     for link in course.course_events.all():
@@ -301,6 +301,12 @@ def _course_payload(course: Course) -> dict:
         'knowledge_path_id': path.id if path else None,
         'knowledge_path_title': path.title if path else None,
         'events': events,
+        'status': course.status,
+        'starts_at': course.starts_at,
+        'ends_at': course.ends_at,
+        'has_started': course.has_started(),
+        'aula_path': course.aula_path,
+        'can_enter_aula': course.user_can_open_aula(user),
     }
 
 
@@ -352,7 +358,7 @@ class CourseDetailView(APIView):
             )
         except Course.DoesNotExist:
             return Response({'error': 'Curso no encontrado.'}, status=status.HTTP_404_NOT_FOUND)
-        return Response(_course_payload(course))
+        return Response(_course_payload(course, request.user))
 
 
 class CoursePurchaseView(APIView):
