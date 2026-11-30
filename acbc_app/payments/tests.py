@@ -2599,6 +2599,59 @@ class CoursePurchasePaymentTests(TestCase):
             [event['title'] for event in response.data['events']],
             ['Encuentro 01', 'Encuentro 02'],
         )
+        self.assertFalse(response.data['viewer_is_subscribed'])
+
+    def test_paid_buyer_is_subscribed(self):
+        course = Course.objects.get(code='real-historia-bitcoin')
+        path = KnowledgePath.objects.create(title='La real historia', author=self.buyer)
+        course.knowledge_path = path
+        course.save(update_fields=['knowledge_path'])
+        CoursePurchase.objects.create(
+            user=self.buyer,
+            course=course,
+            price_amount=course.price_usd,
+            payment_status='PAID',
+        )
+        self.client.force_authenticate(user=self.buyer)
+
+        response = self.client.get(reverse('course-detail', kwargs={'course_code': course.code}))
+
+        self.assertTrue(response.data['viewer_is_subscribed'])
+        self.assertEqual(response.data['knowledge_path_id'], path.id)
+
+    def test_pending_purchase_is_not_subscribed(self):
+        course = Course.objects.get(code='real-historia-bitcoin')
+        CoursePurchase.objects.create(
+            user=self.buyer,
+            course=course,
+            price_amount=course.price_usd,
+            payment_status='PENDING',
+        )
+        self.client.force_authenticate(user=self.buyer)
+
+        response = self.client.get(reverse('course-detail', kwargs={'course_code': course.code}))
+
+        self.assertFalse(response.data['viewer_is_subscribed'])
+
+    def test_event_registration_subscribes_the_participant(self):
+        course = Course.objects.get(code='real-historia-bitcoin')
+        course.knowledge_path = None
+        course.save(update_fields=['knowledge_path'])
+        event = EventFactory(owner=self.buyer, is_visible=True, title='Encuentro del curso')
+        CourseEvent.objects.create(course=course, event=event)
+        member = UserFactory()
+        registration = EventRegistrationFactory(user=member, event=event)
+        self.client.force_authenticate(user=member)
+
+        response = self.client.get(reverse('course-detail', kwargs={'course_code': course.code}))
+
+        self.assertTrue(response.data['viewer_is_subscribed'])
+        self.assertIsNone(response.data['knowledge_path_id'])
+
+        registration.registration_status = 'CANCELLED'
+        registration.save(update_fields=['registration_status'])
+        cancelled = self.client.get(reverse('course-detail', kwargs={'course_code': course.code}))
+        self.assertFalse(cancelled.data['viewer_is_subscribed'])
 
 
 @override_settings(

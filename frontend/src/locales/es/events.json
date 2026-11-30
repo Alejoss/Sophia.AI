@@ -1,5 +1,9 @@
 {
   "listTitle": "Eventos",
+  "subscriptionBanner": {
+    "enrolled": "Estás inscrito en {{title}}",
+    "startingSoon": "Empieza pronto"
+  },
   "myEvents": "Mis eventos",
   "createEvent": "Crear Evento",
   "createYourEvent": "Crear tu Evento",

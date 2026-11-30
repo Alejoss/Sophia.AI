@@ -1,6 +1,7 @@
-"""The wide banner that advertises one event on Biblioteca, Caminos, and Temas.
+"""The wide banner that advertises one event on Biblioteca, Caminos, Temas, and Eventos.
 
 Visitors read the live banner. Only staff create, edit, or remove banners, from the dashboard.
+A registered visitor on Eventos sees that same creative personalized for their subscription.
 """
 
 from django.shortcuts import get_object_or_404
@@ -28,9 +29,9 @@ def _schedule(event):
 
 
 def _banner_path(event):
-    """Send judges straight to the crowdfunded investigations when that is the link."""
+    """Open the published course page when the event is attached to one."""
     landing = _landing_page_for_event(event)
-    if landing and landing.get('path') == '/knowledge_path/funding':
+    if landing and landing.get('path'):
         return landing['path']
     return f'/events/{event.id}'
 
@@ -103,6 +104,7 @@ class AdminFeaturedEventListView(APIView):
         placements = (
             FeaturedEvent.objects
             .select_related('event')
+            .prefetch_related('event__course_links__course')
             .filter(event__deleted=False)
             .order_by('-is_active', '-updated_at')
         )
