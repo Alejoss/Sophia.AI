@@ -8,6 +8,7 @@ import * as yup from 'yup';
 import { yupResolver } from '@hookform/resolvers/yup';
 import { AuthContext } from '../context/AuthContext';
 import { fetchOrCreateThread, fetchMessages, sendMessage } from '../api/messagesApi';
+import { asMessageList } from './messageList';
 import {
   Box,
   Typography,
@@ -36,7 +37,7 @@ const MessageThread = () => {
   const { userId } = useParams();
   const navigate = useNavigate();
   const { authState } = useContext(AuthContext);
-  const currentUser = authState.user;
+  const currentUser = authState?.user ?? null;
   const [thread, setThread] = useState(null);
   const [messages, setMessages] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -57,8 +58,11 @@ const MessageThread = () => {
   });
 
   const getOtherUser = () => {
-    if (!thread || !currentUser) return null;
-    return thread.participant1.id === currentUser.id ? thread.participant2 : thread.participant1;
+    const first = thread?.participant1;
+    const second = thread?.participant2;
+    if (!first && !second) return null;
+    if (!currentUser || first?.id == null) return second || first || null;
+    return Number(first.id) === Number(currentUser.id) ? (second || null) : first;
   };
 
   useEffect(() => {
@@ -73,8 +77,7 @@ const MessageThread = () => {
         setThread(threadRes.data);
         const threadId = threadRes.data.id;
         const messagesRes = await fetchMessages(threadId);
-        const messagesData = Array.isArray(messagesRes.data) ? messagesRes.data : [];
-        setMessages(messagesData);
+        setMessages(asMessageList(messagesRes.data));
         setError(null);
       } catch (err) {
         console.error('Error loading messages:', err);
@@ -95,8 +98,7 @@ const MessageThread = () => {
     try {
       await sendMessage(thread.id, text);
       const messagesRes = await fetchMessages(thread.id);
-      const messagesData = Array.isArray(messagesRes.data) ? messagesRes.data : [];
-      setMessages(messagesData);
+      setMessages(asMessageList(messagesRes.data));
       reset({ text: '' });
     } catch (err) {
       console.error('Error sending message:', err);
@@ -222,7 +224,11 @@ const MessageThread = () => {
             <ListItem><ListItemText primary={t('thread.empty')} /></ListItem>
           )}
           {messages && messages.map(msg => {
-            const isOwn = msg.sender.id === currentUser.id;
+            if (!msg) return null;
+            const isOwn = currentUser?.id != null
+              && msg.sender?.id != null
+              && Number(msg.sender.id) === Number(currentUser.id);
+            const messageText = typeof msg.text === 'string' ? msg.text : '';
             return (
               <ListItem
                 key={msg.id}
@@ -251,7 +257,7 @@ const MessageThread = () => {
                   })}
                 >
                   <Typography variant="body1" sx={{ color: 'inherit', whiteSpace: 'pre-wrap', wordBreak: 'break-word' }}>
-                    {msg.text}
+                    {messageText}
                   </Typography>
                   <Typography
                     variant="caption"
@@ -261,7 +267,11 @@ const MessageThread = () => {
                       mt: 0.5
                     }}
                   >
-                    {msg.sender.username} &bull; {new Date(msg.timestamp).toLocaleString(intl)}
+                    {msg.sender?.username || t('thread.unknownUser')}
+                    {' '}
+                    &bull;
+                    {' '}
+                    {msg.timestamp ? new Date(msg.timestamp).toLocaleString(intl) : ''}
                   </Typography>
                 </Box>
               </ListItem>

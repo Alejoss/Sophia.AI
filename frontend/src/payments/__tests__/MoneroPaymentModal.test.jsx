@@ -86,8 +86,10 @@ describe('MoneroPaymentModal', () => {
         productLabel: 'consultas del tema',
       }),
     );
-    expect(onClose).toHaveBeenCalled();
-    expect(mockNavigate).toHaveBeenCalledWith(`/messages/thread/${MONERO_CONTACT_USER_ID}`);
+    await waitFor(() => {
+      expect(onClose).toHaveBeenCalled();
+      expect(mockNavigate).toHaveBeenCalledWith(`/messages/thread/${MONERO_CONTACT_USER_ID}`);
+    });
   });
 
   it('shows an API error without navigating', async () => {
@@ -103,6 +105,22 @@ describe('MoneroPaymentModal', () => {
 
     expect(await screen.findByText(/no se pudo abrir la conversación/i)).toBeInTheDocument();
     expect(mockSendMessage).not.toHaveBeenCalled();
+    expect(mockNavigate).not.toHaveBeenCalled();
+  });
+
+  it('shows the API detail when the support account is missing', async () => {
+    const user = userEvent.setup();
+    mockFetchOrCreateThread.mockRejectedValue({
+      response: { data: { detail: 'No User matches the given query.' } },
+      message: 'Request failed with status code 404',
+    });
+    renderWithProviders(
+      <MoneroPaymentModal open onClose={vi.fn()} title="Curso" priceUsd={35} />,
+    );
+
+    await user.click(screen.getByRole('button', { name: /enviar mensaje/i }));
+
+    expect(await screen.findByText(/no user matches the given query/i)).toBeInTheDocument();
     expect(mockNavigate).not.toHaveBeenCalled();
   });
 
