@@ -45,5 +45,5 @@ inflection==0.5.1
 uritemplate==4.1.1
 beautifulsoup4>=4.9.3
 python-magic>=0.4.24
-sentry-sdk>=2.0.0
+sentry-sdk==3.0.2
 web3==7.14.0
