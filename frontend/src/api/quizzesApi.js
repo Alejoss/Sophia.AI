@@ -1,5 +1,12 @@
 import axiosInstance from './axiosConfig';
 
+const accessParams = (access) => {
+  const params = {};
+  if (access?.club) params.club = access.club;
+  if (access?.course) params.course = access.course;
+  return params;
+};
+
 const quizApi = {
   createQuiz: async (pathId, quizData) => {
     try {
@@ -36,9 +43,11 @@ const quizApi = {
     }
   },
 
-  getQuiz: async (quizId) => {
+  getQuiz: async (quizId, access) => {
     try {
-      const response = await axiosInstance.get(`/quizzes/quiz-detail/${quizId}/`);
+      const response = await axiosInstance.get(`/quizzes/quiz-detail/${quizId}/`, {
+        params: accessParams(access),
+      });
       return response.data;
     } catch (error) {
       console.error('Error fetching quiz:', error);
@@ -93,11 +102,13 @@ const quizApi = {
     }
   },
 
-  submitQuiz: async (quizId, data) => {
+  submitQuiz: async (quizId, data, access) => {
     try {
 
 
-      const response = await axiosInstance.post(`/quizzes/quiz/${quizId}/submit/`, data);
+      const response = await axiosInstance.post(`/quizzes/quiz/${quizId}/submit/`, data, {
+        params: accessParams(access),
+      });
 
       return response.data;
 

@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { useParams, useNavigate } from 'react-router-dom';
+import { useParams, useNavigate, useSearchParams } from 'react-router-dom';
 import {
   Container,
   Box,
@@ -26,6 +26,16 @@ const Quiz = () => {
   const { intl } = useDateLocales();
   const { quizId } = useParams();
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
+  const club = searchParams.get('club');
+  const course = searchParams.get('course');
+  const access = {};
+  if (club) access.club = club;
+  if (course) access.course = course;
+  const experienceParams = new URLSearchParams();
+  if (club) experienceParams.set('club', club);
+  if (course) experienceParams.set('course', course);
+  const experienceQS = experienceParams.toString() ? `?${experienceParams.toString()}` : '';
   const [quiz, setQuiz] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
@@ -41,7 +51,7 @@ const Quiz = () => {
   useEffect(() => {
     const fetchQuiz = async () => {
       try {
-        const quizData = await quizApi.getQuiz(quizId);
+        const quizData = await quizApi.getQuiz(quizId, access);
         setQuiz(quizData);
         
         // Handle previous attempts
@@ -83,14 +93,15 @@ const Quiz = () => {
         });
         setCurrentAnswers(initialAnswers);
       } catch (err) {
-        setError(t('loadError'));
+        const message = typeof err === 'string' ? err : (err?.error || err?.detail);
+        setError(message || t('loadError'));
       } finally {
         setLoading(false);
       }
     };
 
     fetchQuiz();
-  }, [quizId, t]);
+  }, [quizId, club, course, t]);
 
   const handleOptionSelect = (questionId, optionId, questionType) => {
     setCurrentAnswers(prev => {
@@ -129,7 +140,7 @@ const Quiz = () => {
     try {
       const response = await quizApi.submitQuiz(quizId, {
         answers: currentAnswers
-      });
+      }, access);
       
       setQuizResult(response);
       
@@ -152,10 +163,10 @@ const Quiz = () => {
 
   const handleNext = () => {
     if (quiz.next_node) {
-      navigate(`/knowledge_path/${quiz.next_node.knowledge_path}/nodes/${quiz.next_node.id}`);
+      navigate(`/knowledge_path/${quiz.next_node.knowledge_path}/nodes/${quiz.next_node.id}${experienceQS}`);
     } else {
       // If no next node (last node in path), go back to knowledge path
-      navigate(`/knowledge_path/${quiz.knowledge_path}`);
+      navigate(`/knowledge_path/${quiz.knowledge_path}${experienceQS}`);
     }
   };
 
@@ -241,7 +252,7 @@ const Quiz = () => {
                     variant="contained"
                     color="primary"
                     onClick={() =>
-                      navigate(`/knowledge_path/${quiz.knowledge_path}`)
+                      navigate(`/knowledge_path/${quiz.knowledge_path}${experienceQS}`)
                     }
                   >
                     {t('goToPath')}
@@ -252,7 +263,7 @@ const Quiz = () => {
                       color="primary"
                       onClick={() =>
                         navigate(
-                          `/knowledge_path/${quiz.next_node.knowledge_path}/nodes/${quiz.next_node.id}`,
+                          `/knowledge_path/${quiz.next_node.knowledge_path}/nodes/${quiz.next_node.id}${experienceQS}`,
                         )
                       }
                     >
@@ -617,7 +628,7 @@ const Quiz = () => {
   if (!quiz) {
     return (
       <Container maxWidth="md" sx={{ py: 4 }}>
-        <Alert severity="error">{t('notFound')}</Alert>
+        <Alert severity="error">{error || t('notFound')}</Alert>
       </Container>
     );
   }

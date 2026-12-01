@@ -132,7 +132,7 @@ const NodeDetail = () => {
 
     // Check if there's a quiz for this node
     if (node.quizzes && node.quizzes.length > 0) {
-      navigate(`/quizzes/${node.quizzes[0].id}`);
+      navigate(`/quizzes/${node.quizzes[0].id}${experienceQS}`);
       return;
     }
     if (nextNode) {
@@ -294,7 +294,7 @@ const NodeDetail = () => {
               color="primary"
               onClick={() => {
                 if (node.quizzes && node.quizzes.length > 0) {
-                  navigate(`/quizzes/${node.quizzes[0].id}`);
+                  navigate(`/quizzes/${node.quizzes[0].id}${experienceQS}`);
                 } else if (nextNode) {
                   navigate(`/knowledge_path/${pathId}/nodes/${nextNode.id}${experienceQS}`);
                 }
