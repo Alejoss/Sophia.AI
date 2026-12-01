@@ -265,18 +265,25 @@ const CourseAdminGeneral = ({ mode = 'edit' }) => {
           <Typography variant="body2" sx={{ mb: 1 }}>{t('manage.general.cover')}</Typography>
           {displayCover && (
             <Box
-              component="img"
-              src={displayCover}
-              alt={form.title || t('manage.general.cover')}
               sx={{
                 width: 96,
-                aspectRatio: '2 / 3',
-                objectFit: 'cover',
-                display: 'block',
+                height: 144,
                 borderRadius: 1,
+                overflow: 'hidden',
                 mb: 1,
+                bgcolor: 'action.hover',
               }}
-            />
+            >
+              <Box
+                component="img"
+                src={displayCover}
+                alt={form.title || t('manage.general.cover')}
+                onError={(event) => {
+                  event.currentTarget.style.display = 'none';
+                }}
+                sx={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }}
+              />
+            </Box>
           )}
           <Stack direction="row" spacing={1} flexWrap="wrap" useFlexGap>
             <Button variant="outlined" component="label" disabled={saving || uploadingCover}>

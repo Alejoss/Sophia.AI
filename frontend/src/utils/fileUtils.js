@@ -5,9 +5,17 @@
 
 import { MEDIA_BASE_URL } from '../api/config';
 
+function repairMediaScheme(value) {
+  // django-storages used to emit "https//host/..." when the protocol setting
+  // had no colon. Browsers treat that as a relative path and the image breaks.
+  if (value.startsWith('https//')) return `https://${value.slice('https//'.length)}`;
+  if (value.startsWith('http//')) return `http://${value.slice('http//'.length)}`;
+  return value;
+}
+
 export function resolveMediaUrl(value) {
   if (value == null || typeof value !== 'string') return null;
-  const s = value.trim();
+  const s = repairMediaScheme(value.trim());
   if (!s) return null;
   if (s.startsWith('http://') || s.startsWith('https://')) return s;
   const base = (MEDIA_BASE_URL || '').replace(/\/$/, '') || 'http://localhost:8000';
