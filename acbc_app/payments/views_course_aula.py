@@ -126,7 +126,7 @@ class CourseAulaView(APIView):
             'course': {
                 'code': course.code,
                 'title': course.title,
-                'description': course.description,
+                'description': course.display_description(),
                 'cover_image': _media_url(request, course.cover_image),
                 'starts_at': course.starts_at,
                 'ends_at': course.ends_at,

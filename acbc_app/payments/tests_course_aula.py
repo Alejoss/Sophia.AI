@@ -8,8 +8,9 @@ from rest_framework import status
 from rest_framework.test import APITestCase
 
 from comments.models import Comment
+from events.models import Event
 from knowledge_paths.models import KnowledgePath, Node, NodeOptionalContent
-from payments.models import Course, CoursePurchase, CourseStatus
+from payments.models import Course, CourseEvent, CoursePurchase, CourseStatus
 from votes.models import Vote, VoteCount
 
 
@@ -179,3 +180,24 @@ class CourseAulaAPITests(APITestCase):
         self.assertEqual(missions[1]['vote_count'], 0)
         self.assertEqual(missions[1]['comment_count'], 0)
         self.assertFalse(missions[0]['reviewed'])
+
+    def test_classroom_uses_the_linked_event_description_when_the_course_has_none(self):
+        self.course.starts_at = timezone.now() - timedelta(hours=1)
+        self.course.save(update_fields=['starts_at'])
+        event = Event.objects.create(
+            owner=self.staff,
+            title=self.course.title,
+            description='Descripción que ya existía en el evento.',
+            is_visible=True,
+        )
+        CourseEvent.objects.create(course=self.course, event=event)
+        self._enroll(self.student)
+        self.client.force_authenticate(user=self.student)
+
+        hub = self.client.get(reverse('course-aula', kwargs={'course_code': self.course.code}))
+        self.assertEqual(hub.status_code, status.HTTP_200_OK, hub.data)
+        self.assertEqual(
+            hub.data['course']['description'],
+            'Descripción que ya existía en el evento.',
+        )
+

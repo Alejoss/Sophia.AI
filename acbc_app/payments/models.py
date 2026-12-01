@@ -276,6 +276,44 @@ class Course(models.Model):
             return True
         return self.has_started()
 
+    def display_description(self):
+        """Description the editor and the classroom should show.
+
+        The course's own text wins. Courses created before this field existed
+        kept that text on the knowledge path, the topic, or the linked event.
+        """
+        stored = (self.description or '').strip()
+        if stored:
+            return self.description
+        path = self.knowledge_path if self.knowledge_path_id else None
+        if path and (path.description or '').strip():
+            return path.description
+        topic = self.topic if self.topic_id else None
+        if topic and (topic.description or '').strip():
+            return topic.description
+        matches = []
+        others = []
+        title = (self.title or '').strip()
+        for link in self.course_events.all():
+            event = link.event
+            if getattr(event, 'deleted', False):
+                continue
+            if not (event.description or '').strip():
+                continue
+            if title and (event.title or '').strip() == title:
+                matches.append(event)
+            else:
+                others.append(event)
+        pool = matches or others
+        if not pool:
+            return ''
+        pool.sort(key=lambda event: (
+            event.date_start is None,
+            event.date_start.timestamp() if event.date_start else 0,
+            event.pk or 0,
+        ))
+        return pool[0].description
+
 
 class CourseEvent(models.Model):
     """Links live sessions to a course without altering the Event model."""
