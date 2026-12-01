@@ -748,6 +748,14 @@ const KnowledgePathDetail = () => {
             {knowledgePath.nodes.map((node, index) => {
               const isLocked = (!node.is_available && !isCreator) || needsPurchase;
               const isCompleted = node.is_completed;
+              const quizCount = Array.isArray(node.quizzes) ? node.quizzes.length : 0;
+              const optionalCount = Number(node.optional_content_count) || 0;
+              const optionalLabel = optionalCount === 0
+                ? t('edit.optionalNone')
+                : optionalCount === 1
+                  ? t('edit.optionalOne')
+                  : t('edit.optionalMany', { count: optionalCount });
+              const quizLabel = quizCount === 1 ? 'quiz' : `${quizCount} quiz`;
               
               return (
                 <Card
@@ -825,6 +833,19 @@ const KnowledgePathDetail = () => {
                             label={node.media_type}
                             size="small"
                             variant="outlined"
+                          />
+                          {quizCount > 0 && (
+                            <Chip
+                              label={quizLabel}
+                              size="small"
+                              color="secondary"
+                            />
+                          )}
+                          <Chip
+                            label={optionalLabel}
+                            size="small"
+                            variant={optionalCount > 0 ? 'filled' : 'outlined'}
+                            color={optionalCount > 0 ? 'secondary' : 'default'}
                           />
                           {node.club_schedule_locked && (
                             <Chip

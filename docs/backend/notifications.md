@@ -43,6 +43,7 @@ All endpoints require authentication (`IsAuthenticated`).
 - API client: `frontend/src/api/profilesApi.js`
 - UI: `frontend/src/profiles/Notifications.jsx` (profile section `?section=notifications`)
 - Read notifications are shown with a note that they are removed after 30 days (cleanup runs on list fetch).
+- Path completion is rendered from `notifications.completedPath` (`{{actor}} completó tu camino de conocimiento "{{title}}"`), using `context_title` or `target.title`. That keeps the accent on *completó* when PostgreSQL `SQL_ASCII` has stored the description as `completo`. If the title is missing, the UI restores that accent in the saved description.
 
 ## Notification types
 
