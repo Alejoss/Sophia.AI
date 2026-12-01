@@ -1023,6 +1023,12 @@ const KnowledgePathEdit = () => {
               <Stack spacing={1.5}>
                 {nodes.map((node, index) => {
                   const nodeQuizzes = quizzesByNodeId?.[node.id] || [];
+                  const optionalCount = Number(node.optional_content_count) || 0;
+                  const optionalLabel = optionalCount === 0
+                    ? t("edit.optionalNone")
+                    : optionalCount === 1
+                      ? t("edit.optionalOne")
+                      : t("edit.optionalMany", { count: optionalCount });
                   return (
                     <Paper key={node.id} variant="outlined" sx={{ p: 2, borderRadius: 2 }}>
                       <Stack direction={{ xs: "column", md: "row" }} spacing={2} alignItems={{ xs: "stretch", md: "center" }}>
@@ -1071,6 +1077,30 @@ const KnowledgePathEdit = () => {
                                   label="0 quiz" 
                                   variant="outlined" 
                                   color="default" 
+                                />
+                              )}
+                              {optionalCount > 0 ? (
+                                <Chip
+                                  size="small"
+                                  label={optionalLabel}
+                                  variant="filled"
+                                  color="secondary"
+                                  component={Link}
+                                  to={`/knowledge_path/${pathId}/nodes/${node.id}/edit`}
+                                  clickable
+                                  sx={{
+                                    textDecoration: "none",
+                                    "&:hover": {
+                                      bgcolor: "secondary.dark",
+                                    },
+                                  }}
+                                />
+                              ) : (
+                                <Chip
+                                  size="small"
+                                  label={optionalLabel}
+                                  variant="outlined"
+                                  color="default"
                                 />
                               )}
                             </Stack>

@@ -58,7 +58,7 @@ from knowledge_paths.services.snapshot_anchor import (
 )
 from payments.services import get_or_create_path_purchase
 from django.contrib.contenttypes.models import ContentType
-from django.db.models import Prefetch
+from django.db.models import Count, Prefetch
 from votes.models import VoteCount, Vote
 from profiles.models import UserNodeCompletion
 import json
@@ -438,7 +438,15 @@ class KnowledgePathDetailView(APIView):
         """Allow anonymous users to view knowledge paths"""
         try:
             knowledge_path = get_object_or_404(
-                KnowledgePath.objects.prefetch_related('book_clubs'),
+                KnowledgePath.objects.prefetch_related(
+                    'book_clubs',
+                    Prefetch(
+                        'nodes',
+                        queryset=Node.objects.annotate(
+                            optional_content_count=Count('optional_contents'),
+                        ),
+                    ),
+                ),
                 pk=pk,
             )
             book_club = resolve_book_club_context(

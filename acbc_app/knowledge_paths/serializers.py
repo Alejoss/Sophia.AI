@@ -52,13 +52,14 @@ class NodeSerializer(serializers.ModelSerializer):
     club_schedule_locked = serializers.SerializerMethodField()
     quizzes = QuizSerializer(many=True, read_only=True)
     optional_contents = serializers.SerializerMethodField()
+    optional_content_count = serializers.SerializerMethodField()
     
     class Meta:
         model = Node
         fields = ['id', 'title', 'description', 'order', 'media_type',
                  'is_available', 'is_completed', 'club_opens_at',
                  'club_schedule_locked', 'content_profile_id', 'quizzes',
-                 'optional_contents']
+                 'optional_contents', 'optional_content_count']
         read_only_fields = ['id', 'order', 'content_profile_id', 'knowledge_path', 'media_type']
 
     def get_is_available(self, obj):
@@ -109,6 +110,12 @@ class NodeSerializer(serializers.ModelSerializer):
         user = request.user if request else None
         return serialize_optional_contents(obj, user)
 
+    def get_optional_content_count(self, obj):
+        annotated = getattr(obj, 'optional_content_count', None)
+        if annotated is not None:
+            return annotated
+        return obj.optional_contents.count()
+
     def to_representation(self, instance):
         data = super().to_representation(instance)
         request = self.context.get('request')
@@ -123,6 +130,7 @@ class NodeSerializer(serializers.ModelSerializer):
             # Do not leak quiz answers, content IDs, or optional readings.
             data['quizzes'] = []
             data['content_profile_id'] = None
+            data['optional_content_count'] = 0
             data.pop('optional_contents', None)
         elif not self.context.get('include_optional_contents'):
             data.pop('optional_contents', None)

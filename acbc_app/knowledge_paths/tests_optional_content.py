@@ -143,6 +143,7 @@ class NodeOptionalContentAPITests(APITestCase):
         path_response = self.client.get(path_url)
         self.assertEqual(path_response.status_code, status.HTTP_200_OK)
         self.assertNotIn('optional_contents', path_response.data['nodes'][0])
+        self.assertEqual(path_response.data['nodes'][0]['optional_content_count'], 2)
 
     def test_review_does_not_complete_the_node(self):
         created = self._replace(self._optional_payload())

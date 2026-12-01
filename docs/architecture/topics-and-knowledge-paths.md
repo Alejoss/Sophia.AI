@@ -664,7 +664,7 @@ Backend: `acbc_app/knowledge_paths/serializers.py`.
 
 - **`NodeSerializer`**
   - Campos: `id`, `title`, `description`, `order`, `media_type`, `is_available`, `is_completed`, `content_profile_id`, `quizzes`.
-  - `optional_contents` solo se incluye en el detalle del nodo. El listado del camino no lo trae.
+  - `optional_contents` solo se incluye en el detalle del nodo. El listado del camino no lo trae; sí incluye `optional_content_count`.
   - `is_available` e `is_completed` se calculan en función del usuario actual y reglas de negocio (`is_node_available_for_user`, `is_node_completed_by_user`).
 
 ---
