@@ -180,7 +180,10 @@ class StaffCourseAdminAPITests(APITestCase):
             format='multipart',
         )
         self.assertEqual(uploaded.status_code, status.HTTP_200_OK, uploaded.data)
-        self.assertTrue(uploaded.data['cover_image'])
+        cover_url = uploaded.data['cover_image']
+        self.assertTrue(cover_url.startswith('http://'), cover_url)
+        self.assertIn('/media/course_covers/', cover_url)
+        self.assertNotIn('https//', cover_url)
 
         cleared = self.client.patch(
             reverse('staff-course-detail', kwargs={'course_code': code}),
@@ -189,3 +192,72 @@ class StaffCourseAdminAPITests(APITestCase):
         )
         self.assertEqual(cleared.status_code, status.HTTP_200_OK, cleared.data)
         self.assertIn(cleared.data['cover_image'], (None, ''))
+
+    def test_editor_shows_a_description_stored_on_the_course(self):
+        self.client.force_authenticate(user=self.staff)
+        course = Course.objects.create(
+            code='con-texto',
+            title='Con texto',
+            description='La descripción propia del curso.',
+            knowledge_path=self.path,
+            topic=self.topic,
+        )
+        self.path.description = 'Descripción del camino'
+        self.path.save(update_fields=['description'])
+        event = Event.objects.create(
+            owner=self.staff,
+            title='Con texto',
+            description='Descripción del evento',
+            is_visible=True,
+        )
+        CourseEvent.objects.create(course=course, event=event)
+
+        response = self.client.get(
+            reverse('staff-course-detail', kwargs={'course_code': course.code})
+        )
+        self.assertEqual(response.status_code, status.HTTP_200_OK, response.data)
+        self.assertEqual(response.data['description'], 'La descripción propia del curso.')
+
+    def test_blank_course_description_falls_back_to_the_linked_text(self):
+        self.client.force_authenticate(user=self.staff)
+        course = Course.objects.create(
+            code='sin-texto',
+            title='Sin texto propio',
+            description='',
+            knowledge_path=self.path,
+        )
+        self.path.description = '  '
+        self.path.save(update_fields=['description'])
+        other = Event.objects.create(
+            owner=self.staff,
+            title='Otra sesión',
+            description='Una sesión corta.',
+            is_visible=True,
+        )
+        main = Event.objects.create(
+            owner=self.staff,
+            title='Sin texto propio',
+            description='La historia que ya estaba escrita en el evento.',
+            is_visible=True,
+        )
+        CourseEvent.objects.create(course=course, event=other)
+        CourseEvent.objects.create(course=course, event=main)
+
+        response = self.client.get(
+            reverse('staff-course-detail', kwargs={'course_code': course.code})
+        )
+        self.assertEqual(response.status_code, status.HTTP_200_OK, response.data)
+        self.assertEqual(
+            response.data['description'],
+            'La historia que ya estaba escrita en el evento.',
+        )
+
+        saved = self.client.patch(
+            reverse('staff-course-detail', kwargs={'course_code': course.code}),
+            {'description': 'Texto editado en el curso.'},
+            format='json',
+        )
+        self.assertEqual(saved.status_code, status.HTTP_200_OK, saved.data)
+        self.assertEqual(saved.data['description'], 'Texto editado en el curso.')
+        course.refresh_from_db()
+        self.assertEqual(course.description, 'Texto editado en el curso.')

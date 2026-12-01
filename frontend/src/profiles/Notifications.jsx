@@ -43,6 +43,15 @@ const Notifications = ({
     return description.startsWith(prefix) ? description.slice(prefix.length) : description;
   };
 
+  // SQL_ASCII storage drops the accent, so a saved description reads "completo".
+  const withCompletionAccent = (description) => {
+    if (typeof description !== 'string') return description;
+    return description.replaceAll(
+      'completo tu camino de conocimiento',
+      'completó tu camino de conocimiento',
+    );
+  };
+
   const isTopicSuggestionsLink = (targetUrl) =>
     typeof targetUrl === 'string' && targetUrl.includes('tab=suggestions');
 
@@ -61,7 +70,14 @@ const Notifications = ({
       }
       return notification.description || t('notifications.replied', { actor: notification.actor });
     } else if (verbIs(notification.verb, 'completó tu camino de conocimiento')) {
-      return notification.description;
+      const title = notification.context_title || notification.target?.title;
+      if (notification.actor && title) {
+        return t('notifications.completedPath', {
+          actor: notification.actor,
+          title,
+        });
+      }
+      return withCompletionAccent(notification.description);
     } else if (verbIs(notification.verb, 'solicitó un certificado para tu camino de conocimiento') ||
                verbIs(notification.verb, 'solicitó un certificado para tu evento')) {
       return notification.description;

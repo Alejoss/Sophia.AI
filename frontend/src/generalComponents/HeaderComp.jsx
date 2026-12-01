@@ -11,7 +11,6 @@ import {
   ListItem,
   ListItemButton,
   ListItemText,
-  useMediaQuery,
   useTheme,
   Badge,
   Tooltip,
@@ -57,7 +56,6 @@ const HeaderComp = () => {
   const [profileMenuAnchor, setProfileMenuAnchor] = useState(null);
   const location = useLocation();
   const theme = useTheme();
-  const isMobile = useMediaQuery(theme.breakpoints.down('lg'));
 
   const labelOf = (item) => (item.labelKey ? t(item.labelKey) : item.label);
 
@@ -261,6 +259,8 @@ const HeaderComp = () => {
             textDecoration: 'none',
             color: 'inherit',
             position: 'relative',
+            minWidth: 0,
+            flex: '1 1 auto',
           }}
         >
           <Box
@@ -271,6 +271,7 @@ const HeaderComp = () => {
               height: { xs: '24px', lg: '28px' },
               width: 'auto',
               display: 'block',
+              flexShrink: 0,
             }}
           />
           <Typography
@@ -282,6 +283,9 @@ const HeaderComp = () => {
               fontSize: { xs: '16px', md: '18px' },
               color: 'text.primary',
               whiteSpace: 'nowrap',
+              overflow: 'hidden',
+              textOverflow: 'ellipsis',
+              minWidth: 0,
             }}
           >
             ACADEMIA BLOCKCHAIN
@@ -383,14 +387,14 @@ const HeaderComp = () => {
           {renderDarkModeToggle({ ml: 0.5 })}
         </Box>
 
-        {/* Mobile Menu Button and Dark Mode Toggle */}
-        <Box sx={{ display: { xs: 'flex', lg: 'none' }, alignItems: 'center', gap: 0.5 }}>
+        {/* Mobile: only the bell and the menu button stay in the bar.
+            Language and theme live in the drawer so the menu icon cannot be pushed off narrow screens. */}
+        <Box sx={{ display: { xs: 'flex', lg: 'none' }, alignItems: 'center', flexShrink: 0 }}>
           {renderNotificationBell()}
-          <LanguageSwitcher />
-          {renderDarkModeToggle()}
           <IconButton
             onClick={() => setIsOpen(!isOpen)}
             aria-label={t('openMenu')}
+            sx={{ color: 'text.primary', flexShrink: 0 }}
           >
             <MenuIcon />
           </IconButton>
@@ -466,6 +470,25 @@ const HeaderComp = () => {
                 />
               </ListItem>
             ))}
+            <ListItem
+              sx={{
+                borderTop: 1,
+                borderColor: 'divider',
+                display: 'flex',
+                justifyContent: 'space-between',
+                alignItems: 'center',
+                gap: 2,
+              }}
+            >
+              <ListItemText
+                primary={t('language.switch', { ns: 'common' })}
+                primaryTypographyProps={{
+                  fontSize: '14px',
+                  color: 'text.primary',
+                }}
+              />
+              <LanguageSwitcher size="medium" />
+            </ListItem>
             {/* Dark Mode Toggle in Mobile Menu */}
             <ListItem disablePadding>
               <ListItemButton

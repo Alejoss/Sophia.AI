@@ -4,7 +4,7 @@ import { SUPPORTED_LANGUAGES } from '../i18n';
 
 const LABELS = { es: 'ES', en: 'EN' };
 
-const LanguageSwitcher = ({ sx }) => {
+const LanguageSwitcher = ({ sx, size = 'small' }) => {
   const { i18n, t } = useTranslation('common');
   const value = (i18n.resolvedLanguage || i18n.language || 'es').startsWith('en') ? 'en' : 'es';
 
@@ -17,7 +17,7 @@ const LanguageSwitcher = ({ sx }) => {
   return (
     <ToggleButtonGroup
       exclusive
-      size="small"
+      size={size}
       value={value}
       onChange={handleChange}
       aria-label={t('language.switch')}

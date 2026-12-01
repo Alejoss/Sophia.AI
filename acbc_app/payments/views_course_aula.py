@@ -10,6 +10,7 @@ from rest_framework.views import APIView
 
 from content.utils import build_media_url
 from knowledge_paths.services.node_user_activity_service import get_knowledge_path_progress
+from knowledge_paths.services.optional_content import serialize_path_optional_missions
 from payments.models import Course, CourseEvent
 
 
@@ -125,7 +126,7 @@ class CourseAulaView(APIView):
             'course': {
                 'code': course.code,
                 'title': course.title,
-                'description': course.description,
+                'description': course.display_description(),
                 'cover_image': _media_url(request, course.cover_image),
                 'starts_at': course.starts_at,
                 'ends_at': course.ends_at,
@@ -141,6 +142,10 @@ class CourseAulaView(APIView):
             'has_started': course.has_started(),
             'progress': progress,
             'next_mission': next_mission,
+            'optional_missions': serialize_path_optional_missions(
+                course.knowledge_path,
+                request.user,
+            ),
             'next_event': _event_payload(upcoming, request) if upcoming else None,
             'events': [_event_payload(link, request) for link in links],
             'quick_links': {
