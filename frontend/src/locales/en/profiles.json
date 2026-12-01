@@ -54,6 +54,7 @@
     "markRead": "Mark as read",
     "retention": "Read notifications are deleted after 30 days",
     "commentedOnPath": "{{actor}} commented on your knowledge path {{title}}",
+    "completedPath": "{{actor}} completed your knowledge path \"{{title}}\"",
     "repliedIn": "{{actor}} replied to your comment on {{title}}",
     "replied": "{{actor}} replied to your comment",
     "invitedToModerate": "{{actor}} invited you to moderate",

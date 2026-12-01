@@ -54,6 +54,7 @@
     "markRead": "Marcar como leída",
     "retention": "Las notificaciones leídas se eliminan después de 30 días",
     "commentedOnPath": "{{actor}} comentó en tu camino de conocimiento {{title}}",
+    "completedPath": "{{actor}} completó tu camino de conocimiento \"{{title}}\"",
     "repliedIn": "{{actor}} respondió a tu comentario en {{title}}",
     "replied": "{{actor}} respondió a tu comentario",
     "invitedToModerate": "{{actor}} te invitó a moderar",
