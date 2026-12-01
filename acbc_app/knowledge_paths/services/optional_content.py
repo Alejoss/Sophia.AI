@@ -200,75 +200,120 @@ def _validation_message(exc):
     return 'Invalid optional content.'
 
 
-def serialize_optional_contents(node, user):
-    """Read model for the node page. Path list payloads do not call this."""
-    items = list(node.optional_contents.select_related('content').order_by('order', 'id'))
-    ids = [item.id for item in items]
+def _reaction_maps(ids, user):
+    """Reviewed flags, vote totals, the caller's vote, and comment totals."""
     reviewed_ids = set()
     user_votes = {}
     vote_counts = {}
     comment_counts = {}
+    if not ids:
+        return reviewed_ids, user_votes, vote_counts, comment_counts
+
     authenticated = bool(user and getattr(user, 'is_authenticated', False))
-    if ids and authenticated:
+    if authenticated:
         reviewed_ids = set(
             NodeOptionalContentReview.objects.filter(
                 user=user,
                 optional_content_id__in=ids,
             ).values_list('optional_content_id', flat=True)
         )
-    if ids:
-        from django.db.models import Count
+    from django.db.models import Count
 
-        content_type = _optional_content_type()
-        vote_counts = dict(
-            VoteCount.objects.filter(
+    content_type = _optional_content_type()
+    vote_counts = dict(
+        VoteCount.objects.filter(
+            content_type=content_type,
+            object_id__in=ids,
+            topic__isnull=True,
+        ).values_list('object_id', 'vote_count')
+    )
+    if authenticated:
+        user_votes = dict(
+            Vote.objects.filter(
+                user=user,
                 content_type=content_type,
                 object_id__in=ids,
                 topic__isnull=True,
-            ).values_list('object_id', 'vote_count')
+            ).values_list('object_id', 'value')
         )
-        if authenticated:
-            user_votes = dict(
-                Vote.objects.filter(
-                    user=user,
-                    content_type=content_type,
-                    object_id__in=ids,
-                    topic__isnull=True,
-                ).values_list('object_id', 'value')
-            )
-        comment_counts = dict(
-            Comment.objects.filter(
-                content_type=content_type,
-                object_id__in=ids,
-                topic__isnull=True,
-                is_active=True,
-            ).values('object_id').annotate(total=Count('id')).values_list('object_id', 'total')
-        )
-    payload = []
-    for item in items:
-        if item.kind == NodeOptionalContent.KIND_EXTERNAL:
-            href = item.url
-            media_type = None
-            content_id = None
-        else:
-            content_id = item.content_id
-            href = f'/content/{content_id}/library' if content_id else ''
-            media_type = item.content.media_type if item.content_id and item.content else None
-        payload.append({
-            'id': item.id,
-            'kind': item.kind,
-            'title': item.title,
-            'order': item.order,
-            'url': item.url or '',
-            'content_id': content_id,
-            'href': href,
-            'media_type': media_type,
-            'reviewed': item.id in reviewed_ids,
-            'vote_count': vote_counts.get(item.id, 0),
-            'user_vote': user_votes.get(item.id, 0),
-            'comment_count': comment_counts.get(item.id, 0),
-        })
+    comment_counts = dict(
+        Comment.objects.filter(
+            content_type=content_type,
+            object_id__in=ids,
+            topic__isnull=True,
+            is_active=True,
+        ).values('object_id').annotate(total=Count('id')).values_list('object_id', 'total')
+    )
+    return reviewed_ids, user_votes, vote_counts, comment_counts
+
+
+def _serialize_optional_item(item, reviewed_ids, user_votes, vote_counts, comment_counts, include_node=False):
+    if item.kind == NodeOptionalContent.KIND_EXTERNAL:
+        href = item.url
+        media_type = None
+        content_id = None
+    else:
+        content_id = item.content_id
+        href = f'/content/{content_id}/library' if content_id else ''
+        media_type = item.content.media_type if item.content_id and item.content else None
+    payload = {
+        'id': item.id,
+        'kind': item.kind,
+        'title': item.title,
+        'order': item.order,
+        'url': item.url or '',
+        'content_id': content_id,
+        'href': href,
+        'media_type': media_type,
+        'reviewed': item.id in reviewed_ids,
+        'vote_count': vote_counts.get(item.id, 0),
+        'user_vote': user_votes.get(item.id, 0),
+        'comment_count': comment_counts.get(item.id, 0),
+    }
+    if include_node:
+        payload['node_id'] = item.node_id
+        payload['node_title'] = item.node.title
+        payload['node_order'] = item.node.order
     return payload
+
+
+def serialize_optional_contents(node, user):
+    """Read model for the node page. Path list payloads do not call this."""
+    items = list(node.optional_contents.select_related('content').order_by('order', 'id'))
+    reviewed_ids, user_votes, vote_counts, comment_counts = _reaction_maps(
+        [item.id for item in items],
+        user,
+    )
+    return [
+        _serialize_optional_item(item, reviewed_ids, user_votes, vote_counts, comment_counts)
+        for item in items
+    ]
+
+
+def serialize_path_optional_missions(knowledge_path, user):
+    """Every optional item on a path, in mission order, with votes and comments."""
+    if knowledge_path is None:
+        return []
+    items = list(
+        NodeOptionalContent.objects.filter(node__knowledge_path=knowledge_path)
+        .select_related('content', 'node')
+        .order_by('node__order', 'node_id', 'order', 'id')
+    )
+    reviewed_ids, user_votes, vote_counts, comment_counts = _reaction_maps(
+        [item.id for item in items],
+        user,
+    )
+    return [
+        _serialize_optional_item(
+            item,
+            reviewed_ids,
+            user_votes,
+            vote_counts,
+            comment_counts,
+            include_node=True,
+        )
+        for item in items
+    ]
 
 
 def user_has_reviewed(item, user):

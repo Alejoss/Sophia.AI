@@ -3,6 +3,7 @@ import { Link as RouterLink } from 'react-router-dom';
 import { Alert, Box, Button, LinearProgress, Stack, Typography } from '@mui/material';
 import { useTranslation } from 'react-i18next';
 import { useCourseAula } from './CourseAulaLayout';
+import CourseAulaOptionalMissions from './CourseAulaOptionalMissions';
 import { CLUB_ACCENT, CLUB_ACCENT_HOVER } from '../../bookClubs/clubTheme';
 
 const CourseAulaMissions = () => {
@@ -89,6 +90,11 @@ const CourseAulaMissions = () => {
           {t('aula.viewPath')}
         </Button>
       )}
+      <CourseAulaOptionalMissions
+        pathId={pathId}
+        course={code}
+        items={hub.optional_missions || []}
+      />
     </Stack>
   );
 };
