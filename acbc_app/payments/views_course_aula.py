@@ -8,20 +8,13 @@ from rest_framework.response import Response
 from rest_framework import status
 from rest_framework.views import APIView
 
+from content.utils import build_media_url
 from knowledge_paths.services.node_user_activity_service import get_knowledge_path_progress
 from payments.models import Course, CourseEvent
 
 
 def _media_url(request, field):
-    if not field:
-        return None
-    try:
-        url = field.url
-    except ValueError:
-        return None
-    if request is not None and url.startswith('/'):
-        return request.build_absolute_uri(url)
-    return url
+    return build_media_url(field, request)
 
 
 def _course_or_404(code):

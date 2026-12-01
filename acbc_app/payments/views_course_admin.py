@@ -4,10 +4,12 @@ from django.db.models import Count
 from django.shortcuts import get_object_or_404
 from django.utils.text import slugify
 from rest_framework import serializers, status
+from rest_framework.parsers import FormParser, JSONParser, MultiPartParser
 from rest_framework.permissions import IsAdminUser, IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
+from content.image_utils import validate_cover_image_size
 from events.models import Event
 from payments.models import Course, CourseEvent
 
@@ -82,6 +84,7 @@ class StaffCourseSerializer(serializers.ModelSerializer):
 
 class StaffCourseWriteSerializer(serializers.ModelSerializer):
     code = serializers.SlugField(max_length=64, required=False, allow_blank=True)
+    cover_image = serializers.ImageField(required=False, allow_null=True, allow_empty_file=True)
 
     class Meta:
         model = Course
@@ -112,6 +115,15 @@ class StaffCourseWriteSerializer(serializers.ModelSerializer):
             'status': {'required': False},
         }
 
+    def validate_cover_image(self, value):
+        if value in (None, ''):
+            return None
+        try:
+            validate_cover_image_size(value)
+        except ValueError as exc:
+            raise serializers.ValidationError(str(exc)) from exc
+        return value
+
     def validate_title(self, value):
         value = (value or '').strip()
         if not value:
@@ -139,6 +151,12 @@ class StaffCourseWriteSerializer(serializers.ModelSerializer):
         code = validated_data.get('code') or unique_course_code(validated_data['title'])
         validated_data['code'] = code
         return super().create(validated_data)
+
+    def update(self, instance, validated_data):
+        if 'cover_image' in validated_data and validated_data['cover_image'] is None:
+            if instance.cover_image:
+                instance.cover_image.delete(save=False)
+        return super().update(instance, validated_data)
 
 
 class StaffCourseEventSerializer(serializers.ModelSerializer):
@@ -180,6 +198,7 @@ class StaffCourseEventCreateSerializer(serializers.Serializer):
 
 class StaffCourseListCreateView(APIView):
     permission_classes = [IsAuthenticated, IsAdminUser]
+    parser_classes = [JSONParser, MultiPartParser, FormParser]
 
     def get(self, request):
         courses = _course_queryset().order_by('title')
@@ -195,6 +214,7 @@ class StaffCourseListCreateView(APIView):
 
 class StaffCourseDetailView(APIView):
     permission_classes = [IsAuthenticated, IsAdminUser]
+    parser_classes = [JSONParser, MultiPartParser, FormParser]
 
     def get(self, request, course_code):
         course = get_object_or_404(_course_queryset(), code=course_code)

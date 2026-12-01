@@ -156,3 +156,36 @@ class StaffCourseAdminAPITests(APITestCase):
         )
         self.assertEqual(removed.status_code, status.HTTP_204_NO_CONTENT)
         self.assertFalse(CourseEvent.objects.filter(course=course).exists())
+
+    def test_staff_uploads_and_clears_the_cover(self):
+        import io
+
+        from django.core.files.uploadedfile import SimpleUploadedFile
+        from PIL import Image
+
+        self.client.force_authenticate(user=self.staff)
+        created = self.client.post(
+            reverse('staff-course-list'),
+            {'title': 'Con portada', 'price_usd': 10},
+            format='json',
+        )
+        code = created.data['code']
+        buffer = io.BytesIO()
+        Image.new('RGB', (8, 12), (20, 20, 20)).save(buffer, format='PNG')
+        cover = SimpleUploadedFile('cover.png', buffer.getvalue(), content_type='image/png')
+
+        uploaded = self.client.patch(
+            reverse('staff-course-detail', kwargs={'course_code': code}),
+            {'cover_image': cover},
+            format='multipart',
+        )
+        self.assertEqual(uploaded.status_code, status.HTTP_200_OK, uploaded.data)
+        self.assertTrue(uploaded.data['cover_image'])
+
+        cleared = self.client.patch(
+            reverse('staff-course-detail', kwargs={'course_code': code}),
+            {'cover_image': None},
+            format='json',
+        )
+        self.assertEqual(cleared.status_code, status.HTTP_200_OK, cleared.data)
+        self.assertIn(cleared.data['cover_image'], (None, ''))
