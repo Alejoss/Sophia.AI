@@ -37,7 +37,12 @@ const CourseAulaMeetings = () => {
               >
                 <Box sx={{ display: 'flex', gap: 2, minWidth: 0 }}>
                   {imageUrl && (
-                    <Box component="img" src={imageUrl} alt="" sx={{ width: 72, height: 72, objectFit: 'cover', borderRadius: 1 }} />
+                    <Box
+                      component="img"
+                      src={imageUrl}
+                      alt=""
+                      sx={{ width: 140, height: 80, objectFit: 'cover', borderRadius: 1, flexShrink: 0, bgcolor: 'rgba(255,255,255,0.06)' }}
+                    />
                   )}
                   <Box>
                     <Typography sx={{ fontWeight: 700 }}>{event.title}</Typography>

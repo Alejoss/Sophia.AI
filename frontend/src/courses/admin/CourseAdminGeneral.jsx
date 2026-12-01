@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link as RouterLink, useNavigate, useOutletContext, useParams } from 'react-router-dom';
 import {
@@ -17,6 +17,9 @@ import {
 } from '@mui/material';
 import coursesAdminApi from '../../api/coursesAdminApi';
 import { extractApiError, toDatetimeLocal, toIsoOrNull } from '../../bookClubs/clubTheme';
+import { resolveMediaUrl } from '../../utils/fileUtils';
+
+const MAX_COVER_BYTES = 3 * 1024 * 1024;
 
 const CourseAdminGeneral = ({ mode = 'edit' }) => {
   const { t } = useTranslation('courses');
@@ -39,8 +42,22 @@ const CourseAdminGeneral = ({ mode = 'edit' }) => {
     public_landing: false,
   });
   const [saving, setSaving] = useState(false);
+  const [uploadingCover, setUploadingCover] = useState(false);
+  const [coverFile, setCoverFile] = useState(null);
+  const [coverPreviewUrl, setCoverPreviewUrl] = useState(null);
+  const [coverCleared, setCoverCleared] = useState(false);
   const [error, setError] = useState(null);
   const [success, setSuccess] = useState(null);
+  const localPreviewRef = useRef(null);
+
+  const revokeLocalPreview = () => {
+    if (localPreviewRef.current) {
+      URL.revokeObjectURL(localPreviewRef.current);
+      localPreviewRef.current = null;
+    }
+  };
+
+  useEffect(() => () => revokeLocalPreview(), []);
 
   useEffect(() => {
     if (isCreate || !course) return;
@@ -117,6 +134,9 @@ const CourseAdminGeneral = ({ mode = 'edit' }) => {
       if (isCreate && form.code.trim()) {
         payload.code = form.code.trim();
       }
+      if (isCreate && coverFile instanceof File) {
+        payload.cover_image = coverFile;
+      }
       if (isCreate) {
         const created = await coursesAdminApi.createCourse(payload);
         navigate(`/dashboard/cursos/${created.code}/conexiones`, { replace: true });
@@ -131,6 +151,66 @@ const CourseAdminGeneral = ({ mode = 'edit' }) => {
       setSaving(false);
     }
   };
+
+  const handleCoverSelect = async (event) => {
+    const file = event.target.files?.[0];
+    event.target.value = '';
+    if (!file) return;
+    if (!file.type.startsWith('image/')) {
+      setError(t('manage.general.coverInvalid'));
+      return;
+    }
+    if (file.size > MAX_COVER_BYTES) {
+      setError(t('manage.general.coverTooLarge'));
+      return;
+    }
+    setError(null);
+    setSuccess(null);
+    revokeLocalPreview();
+    const localUrl = URL.createObjectURL(file);
+    localPreviewRef.current = localUrl;
+    setCoverPreviewUrl(localUrl);
+    setCoverFile(file);
+    setCoverCleared(false);
+    if (isCreate || !code) return;
+
+    setUploadingCover(true);
+    try {
+      const updated = await coursesAdminApi.updateCourse(code, { cover_image: file });
+      setCoverFile(null);
+      revokeLocalPreview();
+      setCoverPreviewUrl(resolveMediaUrl(updated?.cover_image));
+      setSuccess(t('manage.general.coverUpdated'));
+      await reload?.({ silent: true });
+    } catch (err) {
+      setError(extractApiError(err, t('manage.errors.save')));
+    } finally {
+      setUploadingCover(false);
+    }
+  };
+
+  const handleRemoveCover = async () => {
+    setError(null);
+    setSuccess(null);
+    setCoverFile(null);
+    revokeLocalPreview();
+    setCoverPreviewUrl(null);
+    setCoverCleared(true);
+    if (isCreate || !code || !course?.cover_image) return;
+    setUploadingCover(true);
+    try {
+      await coursesAdminApi.updateCourse(code, { cover_image: null });
+      setSuccess(t('manage.general.coverRemoved'));
+      await reload?.({ silent: true });
+    } catch (err) {
+      setError(extractApiError(err, t('manage.errors.save')));
+    } finally {
+      setUploadingCover(false);
+    }
+  };
+
+  const serverCover = !coverCleared && course?.cover_image ? resolveMediaUrl(course.cover_image) : null;
+  const displayCover = coverPreviewUrl || serverCover;
 
   return (
     <Box>
@@ -181,6 +261,43 @@ const CourseAdminGeneral = ({ mode = 'edit' }) => {
           value={form.description}
           onChange={handleField('description')}
         />
+        <Box>
+          <Typography variant="body2" sx={{ mb: 1 }}>{t('manage.general.cover')}</Typography>
+          {displayCover && (
+            <Box
+              component="img"
+              src={displayCover}
+              alt={form.title || t('manage.general.cover')}
+              sx={{
+                width: 96,
+                aspectRatio: '2 / 3',
+                objectFit: 'cover',
+                display: 'block',
+                borderRadius: 1,
+                mb: 1,
+              }}
+            />
+          )}
+          <Stack direction="row" spacing={1} flexWrap="wrap" useFlexGap>
+            <Button variant="outlined" component="label" disabled={saving || uploadingCover}>
+              {displayCover ? t('manage.general.replaceCover') : t('manage.general.chooseCover')}
+              <input hidden type="file" accept="image/*" onChange={handleCoverSelect} />
+            </Button>
+            {displayCover && (
+              <Button
+                variant="text"
+                color="error"
+                disabled={saving || uploadingCover}
+                onClick={handleRemoveCover}
+              >
+                {t('manage.general.removeCover')}
+              </Button>
+            )}
+          </Stack>
+          <Typography variant="caption" color="text.secondary" display="block" sx={{ mt: 0.5 }}>
+            {t('manage.general.coverHint')}
+          </Typography>
+        </Box>
         <FormControl fullWidth>
           <InputLabel id="course-status-label">{t('manage.general.status')}</InputLabel>
           <Select
@@ -255,7 +372,7 @@ const CourseAdminGeneral = ({ mode = 'edit' }) => {
         <Typography variant="body2" color="text.secondary" sx={{ mt: -1 }}>
           {t('manage.general.publicLandingHelp')}
         </Typography>
-        <Button variant="contained" onClick={handleSave} disabled={saving} sx={{ alignSelf: 'flex-start' }}>
+        <Button variant="contained" onClick={handleSave} disabled={saving || uploadingCover} sx={{ alignSelf: 'flex-start' }}>
           {saving
             ? t(isCreate ? 'manage.general.creating' : 'manage.general.saving')
             : t(isCreate ? 'manage.general.create' : 'manage.general.save')}

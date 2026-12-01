@@ -234,7 +234,6 @@ const NodeDetail = () => {
           {/* Description */}
           {node.description &&
           <Box sx={{ mt: 3 }}>
-              <Typography variant="h6" sx={{ mb: 1 }}>{t('node.description')}</Typography>
               <Typography
               variant="body1"
               sx={{ whiteSpace: 'pre-line', wordBreak: 'break-word', lineHeight: 1.8 }}>

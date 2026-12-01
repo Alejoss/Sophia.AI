@@ -71,6 +71,27 @@ const WeekDots = ({ total, completed }) => {
 
 const aulaDarkTheme = createTheme(createThemeConfig('dark'));
 
+const SiteHomeLink = () => {
+  const { t } = useTranslation('courses');
+  return (
+    <Typography
+      component={RouterLink}
+      to="/"
+      variant="body2"
+      sx={{
+        display: 'inline-block',
+        mb: 1.5,
+        color: 'rgba(255,255,255,0.72)',
+        textDecoration: 'none',
+        fontWeight: 600,
+        '&:hover': { color: CLUB_ACCENT },
+      }}
+    >
+      {t('aula.backToSite')}
+    </Typography>
+  );
+};
+
 const CourseAulaLayoutInner = () => {
   const { t } = useTranslation('courses');
   const { code } = useParams();
@@ -143,6 +164,7 @@ const CourseAulaLayoutInner = () => {
     return (
       <Box sx={{ bgcolor: CLUB_BG, minHeight: '100vh', color: '#fff', py: 8 }}>
         <Container maxWidth="sm">
+          <SiteHomeLink />
           <Typography variant="overline" sx={{ color: CLUB_ACCENT, letterSpacing: 2, fontWeight: 700 }}>
             {t('aula.brand')}
           </Typography>
@@ -194,7 +216,8 @@ const CourseAulaLayoutInner = () => {
             background: 'radial-gradient(ellipse at 20% 0%, rgba(255,107,53,0.18), transparent 55%), #0d0d0d',
           }}
         >
-          <Container maxWidth="md" sx={{ pt: { xs: 3, md: 4 }, pb: 0 }}>
+          <Container maxWidth="md" sx={{ pt: { xs: 2.5, md: 3 }, pb: 0 }}>
+            <SiteHomeLink />
             <Typography variant="overline" sx={{ color: CLUB_ACCENT, letterSpacing: 2, fontWeight: 700 }}>
               {t('aula.brand')}
             </Typography>
