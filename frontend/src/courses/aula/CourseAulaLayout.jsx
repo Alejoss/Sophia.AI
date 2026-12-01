@@ -74,21 +74,22 @@ const aulaDarkTheme = createTheme(createThemeConfig('dark'));
 const SiteHomeLink = () => {
   const { t } = useTranslation('courses');
   return (
-    <Typography
-      component={RouterLink}
-      to="/"
-      variant="body2"
-      sx={{
-        display: 'inline-block',
-        mb: 1.5,
-        color: 'rgba(255,255,255,0.72)',
-        textDecoration: 'none',
-        fontWeight: 600,
-        '&:hover': { color: CLUB_ACCENT },
-      }}
-    >
-      {t('aula.backToSite')}
-    </Typography>
+    <Box sx={{ px: { xs: 2, sm: 3 }, pt: 2, pb: 1.5 }}>
+      <Typography
+        component={RouterLink}
+        to="/"
+        variant="body2"
+        sx={{
+          display: 'inline-block',
+          color: 'rgba(255,255,255,0.72)',
+          textDecoration: 'none',
+          fontWeight: 600,
+          '&:hover': { color: CLUB_ACCENT },
+        }}
+      >
+        {t('aula.backToSite')}
+      </Typography>
+    </Box>
   );
 };
 
@@ -162,10 +163,10 @@ const CourseAulaLayoutInner = () => {
     const landing = `/cursos/${code}`;
     const loginNext = encodeURIComponent(`/cursos/${code}/aula`);
     return (
-      <Box sx={{ bgcolor: CLUB_BG, minHeight: '100vh', color: '#fff', py: 8 }}>
+      <Box sx={{ bgcolor: CLUB_BG, minHeight: '100vh', color: '#fff', py: 4 }}>
+        <SiteHomeLink />
         <Container maxWidth="sm">
-          <SiteHomeLink />
-          <Typography variant="overline" sx={{ color: CLUB_ACCENT, letterSpacing: 2, fontWeight: 700 }}>
+          <Typography component="div" variant="overline" sx={{ display: 'block', color: CLUB_ACCENT, letterSpacing: 2, fontWeight: 700 }}>
             {t('aula.brand')}
           </Typography>
           <Typography variant="h4" sx={{ fontWeight: 700, mt: 1, mb: 2 }}>
@@ -210,15 +211,15 @@ const CourseAulaLayoutInner = () => {
   return (
     <CourseAulaContext.Provider value={ctx}>
       <Box sx={{ bgcolor: CLUB_BG, minHeight: '100vh', color: '#fff' }}>
+        <SiteHomeLink />
         <Box
           sx={{
             borderBottom: '1px solid rgba(255,255,255,0.08)',
             background: 'radial-gradient(ellipse at 20% 0%, rgba(255,107,53,0.18), transparent 55%), #0d0d0d',
           }}
         >
-          <Container maxWidth="md" sx={{ pt: { xs: 2.5, md: 3 }, pb: 0 }}>
-            <SiteHomeLink />
-            <Typography variant="overline" sx={{ color: CLUB_ACCENT, letterSpacing: 2, fontWeight: 700 }}>
+          <Container maxWidth="md" sx={{ pt: { xs: 1.5, md: 2 }, pb: 0 }}>
+            <Typography component="div" variant="overline" sx={{ display: 'block', color: CLUB_ACCENT, letterSpacing: 2, fontWeight: 700 }}>
               {t('aula.brand')}
             </Typography>
             <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2.5} sx={{ mt: 1.5, mb: 2 }}>
