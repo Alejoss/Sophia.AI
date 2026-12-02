@@ -1024,11 +1024,6 @@ const KnowledgePathEdit = () => {
                 {nodes.map((node, index) => {
                   const nodeQuizzes = quizzesByNodeId?.[node.id] || [];
                   const optionalCount = Number(node.optional_content_count) || 0;
-                  const optionalLabel = optionalCount === 0
-                    ? t("edit.optionalNone")
-                    : optionalCount === 1
-                      ? t("edit.optionalOne")
-                      : t("edit.optionalMany", { count: optionalCount });
                   return (
                     <Paper key={node.id} variant="outlined" sx={{ p: 2, borderRadius: 2 }}>
                       <Stack direction={{ xs: "column", md: "row" }} spacing={2} alignItems={{ xs: "stretch", md: "center" }}>
@@ -1055,10 +1050,10 @@ const KnowledgePathEdit = () => {
                             </Typography>
                             <Stack direction="row" spacing={1} sx={{ mt: 0.5, flexWrap: "wrap" }}>
                               {node.media_type && <Chip size="small" label={node.media_type} variant="outlined" />}
-                              {nodeQuizzes.length > 0 ? (
+                              {nodeQuizzes.length > 0 && (
                                 <Chip 
                                   size="small" 
-                                  label={nodeQuizzes.length === 1 ? "quiz" : `${nodeQuizzes.length} quiz`} 
+                                  label="quiz" 
                                   variant="filled"
                                   color="secondary"
                                   component={Link}
@@ -1071,18 +1066,11 @@ const KnowledgePathEdit = () => {
                                     }
                                   }}
                                 />
-                              ) : (
-                                <Chip 
-                                  size="small" 
-                                  label="0 quiz" 
-                                  variant="outlined" 
-                                  color="default" 
-                                />
                               )}
-                              {optionalCount > 0 ? (
+                              {optionalCount > 0 && (
                                 <Chip
                                   size="small"
-                                  label={optionalLabel}
+                                  label={`+${optionalCount}`}
                                   variant="filled"
                                   color="secondary"
                                   component={Link}
@@ -1094,13 +1082,6 @@ const KnowledgePathEdit = () => {
                                       bgcolor: "secondary.dark",
                                     },
                                   }}
-                                />
-                              ) : (
-                                <Chip
-                                  size="small"
-                                  label={optionalLabel}
-                                  variant="outlined"
-                                  color="default"
                                 />
                               )}
                             </Stack>
