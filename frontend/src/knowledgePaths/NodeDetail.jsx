@@ -7,6 +7,7 @@ import ContentDisplay from '../content/ContentDisplay';
 import OptionalContentList from './OptionalContentList';
 import BookClubReturnLink from '../bookClubs/BookClubReturnLink';
 import CourseReturnLink from '../courses/CourseReturnLink';
+import LinkedText from '../components/LinkedText';
 import { getUserFromLocalStorage } from '../context/localStorageUtils';
 import { Box, Typography, Alert, Chip, CircularProgress, Button, Stack, Paper, Container, Link as MuiLink } from '@mui/material';
 import ImageIcon from '@mui/icons-material/Image';
@@ -238,7 +239,7 @@ const NodeDetail = () => {
               variant="body1"
               sx={{ whiteSpace: 'pre-line', wordBreak: 'break-word', lineHeight: 1.8 }}>
               
-                {String(node.description).replace(/<br\s*\/?>/gi, '\n')}
+                <LinkedText text={node.description} />
               </Typography>
             </Box>
           }
