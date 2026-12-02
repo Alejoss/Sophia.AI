@@ -1,6 +1,6 @@
 """Staff dashboard API for courses. Public checkout stays on payments.views."""
 
-from django.db.models import Count
+from django.db.models import Count, Prefetch
 from django.shortcuts import get_object_or_404
 from django.utils.text import slugify
 from rest_framework import serializers, status
@@ -10,6 +10,7 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from content.image_utils import validate_cover_image_size
+from content.utils import build_media_url
 from events.models import Event
 from payments.models import Course, CourseEvent
 
@@ -30,15 +31,30 @@ def unique_course_code(title):
 
 
 def _course_queryset():
+    event_links = (
+        CourseEvent.objects.filter(event__deleted=False)
+        .select_related('event')
+    )
     return (
         Course.objects.select_related('knowledge_path', 'topic')
+        .prefetch_related(Prefetch('course_events', queryset=event_links))
         .annotate(event_count=Count('course_events'))
     )
+
+
+def _serialize_course(course, request, *, many=False):
+    return StaffCourseSerializer(
+        course,
+        many=many,
+        context={'request': request},
+    ).data
 
 
 class StaffCourseSerializer(serializers.ModelSerializer):
     knowledge_path_title = serializers.SerializerMethodField()
     topic_title = serializers.SerializerMethodField()
+    description = serializers.SerializerMethodField()
+    cover_image = serializers.SerializerMethodField()
     is_for_sale = serializers.BooleanField(read_only=True)
     landing_path = serializers.CharField(read_only=True)
     event_count = serializers.SerializerMethodField()
@@ -74,6 +90,14 @@ class StaffCourseSerializer(serializers.ModelSerializer):
 
     def get_topic_title(self, obj):
         return obj.topic.title if obj.topic_id else None
+
+    def get_description(self, obj):
+        return obj.display_description()
+
+    def get_cover_image(self, obj):
+        # storage.url() follows AWS_S3_URL_PROTOCOL. build_media_url is the
+        # same absolute public URL the classroom already uses.
+        return build_media_url(obj.cover_image, self.context.get('request'))
 
     def get_event_count(self, obj):
         annotated = getattr(obj, 'event_count', None)
@@ -202,14 +226,14 @@ class StaffCourseListCreateView(APIView):
 
     def get(self, request):
         courses = _course_queryset().order_by('title')
-        return Response(StaffCourseSerializer(courses, many=True).data)
+        return Response(_serialize_course(courses, request, many=True))
 
     def post(self, request):
         serializer = StaffCourseWriteSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
         course = serializer.save()
         course = _course_queryset().get(pk=course.pk)
-        return Response(StaffCourseSerializer(course).data, status=status.HTTP_201_CREATED)
+        return Response(_serialize_course(course, request), status=status.HTTP_201_CREATED)
 
 
 class StaffCourseDetailView(APIView):
@@ -218,7 +242,7 @@ class StaffCourseDetailView(APIView):
 
     def get(self, request, course_code):
         course = get_object_or_404(_course_queryset(), code=course_code)
-        return Response(StaffCourseSerializer(course).data)
+        return Response(_serialize_course(course, request))
 
     def patch(self, request, course_code):
         course = get_object_or_404(Course, code=course_code)
@@ -226,7 +250,7 @@ class StaffCourseDetailView(APIView):
         serializer.is_valid(raise_exception=True)
         serializer.save()
         course = _course_queryset().get(pk=course.pk)
-        return Response(StaffCourseSerializer(course).data)
+        return Response(_serialize_course(course, request))
 
 
 class StaffCourseEventListCreateView(APIView):

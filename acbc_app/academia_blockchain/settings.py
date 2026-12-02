@@ -674,7 +674,9 @@ if ENVIRONMENT == "PRODUCTION":
     AWS_S3_REGION_NAME = 'us-west-2'
     AWS_S3_CUSTOM_DOMAIN = f'{AWS_STORAGE_BUCKET_NAME}.s3.{AWS_S3_REGION_NAME}.amazonaws.com'
 
-    AWS_S3_URL_PROTOCOL = 'https'
+    # django-storages joins this value with "//". The colon is required;
+    # "https" produces "https//bucket/..." and the browser will not load it.
+    AWS_S3_URL_PROTOCOL = 'https:'
     AWS_S3_USE_SSL = True
     AWS_S3_VERIFY = True
     # So profile pictures and other media are readable in the browser (no signed URL needed)
