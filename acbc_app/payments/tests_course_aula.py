@@ -204,10 +204,10 @@ class CourseAulaAPITests(APITestCase):
             media_type='TEXT',
             order=1,
         )
-        partial = User.objects.create_user(username='parcial', password='pass123')
-        finished = User.objects.create_user(username='completo', password='pass123')
-        untouched = User.objects.create_user(username='nuevo', password='pass123')
-        pending = User.objects.create_user(username='pendiente', password='pass123')
+        partial = User.objects.create_user(username='parcial')
+        finished = User.objects.create_user(username='completo')
+        untouched = User.objects.create_user(username='nuevo')
+        pending = User.objects.create_user(username='pendiente')
         self._enroll(partial)
         self._enroll(finished)
         self._enroll(untouched)
