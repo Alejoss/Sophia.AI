@@ -7,6 +7,67 @@ import { AuthContext } from '../../context/AuthContext';
 import { useCourseAula } from './CourseAulaLayout';
 import { CLUB_ACCENT, CLUB_ACCENT_HOVER, extractApiError } from '../../bookClubs/clubTheme';
 
+const MissionDiamond = ({ bold }) => (
+  <Box
+    component="svg"
+    viewBox="0 0 16 16"
+    aria-hidden="true"
+    data-weight={bold ? 'bold' : 'regular'}
+    sx={{
+      width: bold ? 13 : 11,
+      height: bold ? 13 : 11,
+      flexShrink: 0,
+      display: 'block',
+      overflow: 'visible',
+    }}
+  >
+    <polygon
+      points="8,1.6 14.4,8 8,14.4 1.6,8"
+      fill={bold ? 'currentColor' : 'none'}
+      stroke="currentColor"
+      strokeWidth={bold ? 2.75 : 1.35}
+      strokeLinejoin="miter"
+    />
+  </Box>
+);
+
+const MissionDiamonds = ({ completed, total, testId }) => {
+  const { t } = useTranslation('courses');
+  const done = Math.max(0, Number(completed) || 0);
+  const missionTotal = Math.max(0, Number(total) || 0);
+  const shown = missionTotal > 0 ? Math.min(done, missionTotal) : 0;
+  if (shown === 0) return null;
+
+  const allComplete = done >= missionTotal;
+  const label = allComplete
+    ? t('aula.missionMarksAll', { count: missionTotal, total: missionTotal })
+    : t('aula.missionMarks', { count: missionTotal, completed: shown, total: missionTotal });
+
+  return (
+    <Box
+      component="span"
+      role="img"
+      aria-label={label}
+      title={label}
+      data-testid={testId}
+      data-all-missions={allComplete ? 'true' : 'false'}
+      sx={{
+        display: 'inline-flex',
+        alignItems: 'center',
+        flexWrap: 'wrap',
+        gap: '3px',
+        maxWidth: '100%',
+        color: CLUB_ACCENT,
+        fontWeight: allComplete ? 700 : 400,
+      }}
+    >
+      {Array.from({ length: shown }, (_, index) => (
+        <MissionDiamond key={index} bold={allComplete} />
+      ))}
+    </Box>
+  );
+};
+
 const CourseAulaCommunity = () => {
   const { t } = useTranslation('courses');
   const { code } = useCourseAula();
@@ -48,7 +109,21 @@ const CourseAulaCommunity = () => {
             return (
               <Box key={member.id} sx={{ py: 1.5, borderBottom: '1px solid rgba(255,255,255,0.08)' }}>
                 <Stack direction="row" spacing={2} alignItems="center" justifyContent="space-between">
-                  <Typography sx={{ fontWeight: 700 }}>{member.username}</Typography>
+                  <Stack
+                    direction="row"
+                    spacing={1}
+                    useFlexGap
+                    flexWrap="wrap"
+                    alignItems="center"
+                    sx={{ minWidth: 0, flex: 1 }}
+                  >
+                    <Typography sx={{ fontWeight: 700 }}>{member.username}</Typography>
+                    <MissionDiamonds
+                      completed={member.missions_completed}
+                      total={member.missions_total}
+                      testId={`mission-marks-${member.id}`}
+                    />
+                  </Stack>
                   {!isSelf && (
                     <Button
                       component={RouterLink}
