@@ -1,6 +1,8 @@
 """Student hub for a course. Same shape as a reading club, without Telegram."""
 
-from django.db.models import Q
+from collections import defaultdict
+
+from django.db.models import Count, Q
 from django.shortcuts import get_object_or_404
 from django.utils import timezone
 from rest_framework.permissions import IsAuthenticated
@@ -12,6 +14,7 @@ from content.utils import build_media_url
 from knowledge_paths.services.node_user_activity_service import get_knowledge_path_progress
 from knowledge_paths.services.optional_content import serialize_path_optional_missions
 from payments.models import Course, CourseEvent
+from profiles.models import UserNodeCompletion
 
 
 def _media_url(request, field):
@@ -156,6 +159,33 @@ class CourseAulaView(APIView):
         })
 
 
+def _mission_counts_by_user(course, user_ids):
+    """Completed course missions for each enrolled user.
+
+    A mission is a node on the course knowledge path. Optional content is not counted.
+    """
+    completed = defaultdict(int)
+    if not course.knowledge_path_id or not user_ids:
+        return 0, completed
+    node_ids = list(course.knowledge_path.nodes.values_list('id', flat=True))
+    total = len(node_ids)
+    if not node_ids:
+        return 0, completed
+    rows = (
+        UserNodeCompletion.objects.filter(
+            user_id__in=user_ids,
+            knowledge_path_id=course.knowledge_path_id,
+            node_id__in=node_ids,
+            is_completed=True,
+        )
+        .values('user_id')
+        .annotate(completed=Count('id'))
+    )
+    for row in rows:
+        completed[row['user_id']] = row['completed']
+    return total, completed
+
+
 class CourseAulaMembersView(APIView):
     permission_classes = [IsAuthenticated]
 
@@ -164,10 +194,14 @@ class CourseAulaMembersView(APIView):
         denied = _require_entry(course, request.user)
         if denied:
             return denied
-        purchases = (
+        purchases = list(
             course.purchases.filter(payment_status='PAID', user__isnull=False)
             .select_related('user', 'user__profile')
             .order_by('created_at')
+        )
+        total_missions, completed_by_user = _mission_counts_by_user(
+            course,
+            [purchase.user_id for purchase in purchases],
         )
         members = []
         for purchase in purchases:
@@ -177,5 +211,7 @@ class CourseAulaMembersView(APIView):
                 'id': user.id,
                 'username': user.username,
                 'description': (profile.profile_description or '') if profile else '',
+                'missions_completed': completed_by_user.get(user.id, 0),
+                'missions_total': total_missions,
             })
         return Response(members)
