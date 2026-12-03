@@ -460,6 +460,20 @@ const contentApi = {
     }
   },
 
+  updateCollectionBanner: async (collectionId, file) => {
+    const formData = new FormData();
+    formData.append('banner', file);
+    const response = await axiosInstance.patch(`/content/collections/${collectionId}/`, formData);
+    return response.data;
+  },
+
+  clearCollectionBanner: async (collectionId) => {
+    const response = await axiosInstance.patch(`/content/collections/${collectionId}/`, {
+      clear_banner: true,
+    });
+    return response.data;
+  },
+
   getCollectionContent: async (collectionId, params = {}) => {
     try {
       const query = {

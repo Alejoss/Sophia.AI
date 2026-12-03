@@ -52,6 +52,10 @@ const CollectionEditContent = () => {
   const [savingDescription, setSavingDescription] = useState(false);
   const [savingPrivacy, setSavingPrivacy] = useState(false);
   const [isPublic, setIsPublic] = useState(false);
+  const [bannerUrl, setBannerUrl] = useState('');
+  const [bannerFile, setBannerFile] = useState(null);
+  const [bannerPreview, setBannerPreview] = useState('');
+  const [savingBanner, setSavingBanner] = useState(false);
   const [showAddContent, setShowAddContent] = useState(false);
   const [metaReady, setMetaReady] = useState(false);
   const [page, setPage] = useState(0);
@@ -73,6 +77,7 @@ const CollectionEditContent = () => {
         setCollectionName(collectionInfo.name || '');
         setCollectionDescription(collectionInfo.description || '');
         setIsPublic(!!collectionInfo.is_public);
+        setBannerUrl(collectionInfo.banner || '');
         setMetaReady(true);
       } catch (err) {
         console.error('Error fetching collection data:', err);
@@ -237,6 +242,55 @@ const CollectionEditContent = () => {
     }
   };
 
+  const handleBannerSelected = (event) => {
+    const file = event.target.files?.[0];
+    if (!file) return;
+    if (file.size > 3 * 1024 * 1024) {
+      setError(t('collectionEdit.bannerTooLarge'));
+      event.target.value = '';
+      return;
+    }
+    setError(null);
+    setBannerFile(file);
+    setBannerPreview(URL.createObjectURL(file));
+  };
+
+  const handleSaveBanner = async () => {
+    if (!bannerFile) return;
+    try {
+      setSavingBanner(true);
+      setError(null);
+      const updated = await contentApi.updateCollectionBanner(collectionId, bannerFile);
+      setBannerUrl(updated.banner || '');
+      setBannerFile(null);
+      setBannerPreview('');
+    } catch (err) {
+      console.error('Error updating collection banner:', err);
+      const bannerMessage = err.response?.data?.banner;
+      setError(
+        Array.isArray(bannerMessage) ? bannerMessage[0] : t('collectionEdit.bannerError'),
+      );
+    } finally {
+      setSavingBanner(false);
+    }
+  };
+
+  const handleClearBanner = async () => {
+    try {
+      setSavingBanner(true);
+      setError(null);
+      await contentApi.clearCollectionBanner(collectionId);
+      setBannerUrl('');
+      setBannerFile(null);
+      setBannerPreview('');
+    } catch (err) {
+      console.error('Error removing collection banner:', err);
+      setError(t('collectionEdit.bannerError'));
+    } finally {
+      setSavingBanner(false);
+    }
+  };
+
   const handleTogglePublic = async (event) => {
     const next = event.target.checked;
     try {
@@ -387,6 +441,54 @@ const CollectionEditContent = () => {
               </IconButton>
             </Box>
           )}
+        </Box>
+
+        <Box sx={{ mb: 2 }}>
+          <Typography variant="body2">{t('collectionEdit.banner')}</Typography>
+          <Typography variant="caption" color="text.secondary" display="block" sx={{ mb: 1 }}>
+            {t('collectionEdit.bannerHelp')}
+          </Typography>
+          {(bannerPreview || bannerUrl) ? (
+            <Box
+              component="img"
+              src={bannerPreview || bannerUrl}
+              alt={t('collections.bannerAlt', { name: collectionName })}
+              sx={{
+                width: '100%',
+                maxHeight: 220,
+                objectFit: 'cover',
+                borderRadius: 1,
+                mb: 1,
+                display: 'block',
+                bgcolor: 'action.hover',
+              }}
+            />
+          ) : (
+            <Typography variant="body2" color="text.disabled" sx={{ mb: 1 }}>
+              {t('collectionEdit.bannerEmpty')}
+            </Typography>
+          )}
+          <Box sx={{ display: 'flex', gap: 1, flexWrap: 'wrap' }}>
+            <Button variant="outlined" component="label" disabled={savingBanner}>
+              {(bannerUrl || bannerFile) ? t('collectionEdit.bannerReplace') : t('collectionEdit.bannerUpload')}
+              <input
+                type="file"
+                accept="image/*"
+                hidden
+                onChange={handleBannerSelected}
+              />
+            </Button>
+            {bannerFile && (
+              <Button variant="contained" onClick={handleSaveBanner} disabled={savingBanner}>
+                {savingBanner ? t('collectionEdit.bannerSaving') : t('collectionEdit.bannerSave')}
+              </Button>
+            )}
+            {bannerUrl && !bannerFile && (
+              <Button variant="text" color="inherit" onClick={handleClearBanner} disabled={savingBanner}>
+                {t('collectionEdit.bannerRemove')}
+              </Button>
+            )}
+          </Box>
         </Box>
 
         <Box sx={{ mb: 2 }}>

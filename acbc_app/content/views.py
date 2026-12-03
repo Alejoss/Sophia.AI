@@ -1289,6 +1289,7 @@ class RecentUserContentView(APIView):
 class UserCollectionsView(APIView):
     """Get all collections for the authenticated user"""
     permission_classes = [IsAuthenticated]
+    parser_classes = [JSONParser, MultiPartParser, FormParser]
 
     def get(self, request):
         collections = Collection.objects.filter(library__user=request.user).select_related(
@@ -1363,7 +1364,9 @@ class PublicCollectionsView(APIView):
 
         paginator = UserLibraryPagination()
         page = paginator.paginate_queryset(qs, request)
-        serializer = PublicCollectionSummarySerializer(page, many=True)
+        serializer = PublicCollectionSummarySerializer(
+            page, many=True, context={'request': request}
+        )
         return paginator.get_paginated_response(serializer.data)
 
 
@@ -1750,6 +1753,7 @@ class AdminFeaturedBooksReorderView(APIView):
 class CollectionDetailView(APIView):
     """Get or update a specific collection. GET of public collections is unauthenticated."""
     permission_classes = [IsAuthenticated]
+    parser_classes = [JSONParser, MultiPartParser, FormParser]
 
     def get_permissions(self):
         if self.request.method == 'GET':
@@ -1788,6 +1792,18 @@ class CollectionDetailView(APIView):
             payload['description'] = request.data['description'] or ''
         if 'is_public' in request.data:
             payload['is_public'] = bool(request.data['is_public'])
+        if 'banner' in request.FILES:
+            payload['banner'] = request.FILES['banner']
+        else:
+            raw_clear = request.data.get('clear_banner', False)
+            if isinstance(raw_clear, str):
+                clear_banner = raw_clear.lower() in ('true', '1', 'yes', 'on')
+            else:
+                clear_banner = bool(raw_clear)
+            if clear_banner:
+                if collection.banner:
+                    collection.banner.delete(save=False)
+                payload['banner'] = None
         if not payload:
             return Response(
                 {'error': 'No hay campos para actualizar'},

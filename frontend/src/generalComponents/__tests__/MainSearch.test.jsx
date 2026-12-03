@@ -173,9 +173,31 @@ describe('MainSearch form', () => {
     renderWithProviders(<MainSearch />, { auth: unauthenticatedAuth() });
 
     expect(await screen.findByText(/biblioteca abierta/i)).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /ver todas las colecciones/i })).toHaveAttribute(
+      'href',
+      '/content/collections/shared',
+    );
     expect(await screen.findByText(/el secuestro de bitcoin/i)).toBeInTheDocument();
     expect(screen.queryByText(/inicia sesión/i)).not.toBeInTheDocument();
     expect(mockGetPublicCollections).toHaveBeenCalled();
     expect(mockGetFeaturedTextThumbnails).toHaveBeenCalled();
+  });
+
+  it('shows the shared collections in one scrollable row with arrows', async () => {
+    mockGetPublicCollections.mockResolvedValue({
+      results: [
+        { id: 1, name: 'Biblioteca Lorem', owner_username: 'admin', visible_item_count: 8, banner: 'https://cdn.example.com/a.jpg' },
+        { id: 2, name: 'Tratados de Ipsum', owner_username: 'admin', visible_item_count: 6, banner: 'https://cdn.example.com/b.jpg' },
+        { id: 3, name: 'Notas Amet', owner_username: 'Vincent', visible_item_count: 4, banner: 'https://cdn.example.com/c.jpg' },
+      ],
+    });
+
+    renderWithProviders(<MainSearch />);
+
+    expect(await screen.findByText(/biblioteca lorem/i)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /colecciones anteriores/i })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /colecciones siguientes/i })).toBeInTheDocument();
+    const row = screen.getByText(/biblioteca lorem/i).closest('[data-collection-card]').parentElement;
+    expect(row).toHaveStyle({ display: 'flex', overflowX: 'auto' });
   });
 });

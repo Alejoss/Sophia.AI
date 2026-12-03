@@ -359,15 +359,32 @@ class CollectionSerializer(serializers.ModelSerializer):
         default='',
     )
 
+    banner = serializers.ImageField(required=False, allow_null=True)
+
     class Meta:
         model = Collection
         fields = [
             'id', 'name', 'description', 'library', 'library_name', 'is_public',
-            'content_count', 'owner_id', 'owner_username', 'is_owner',
+            'banner', 'content_count', 'owner_id', 'owner_username', 'is_owner',
         ]
         extra_kwargs = {
             'library': {'write_only': True}
         }
+
+    def validate_banner(self, value):
+        if not value:
+            return value
+        try:
+            validate_cover_image_size(value)
+        except ValueError as exc:
+            raise serializers.ValidationError(str(exc)) from exc
+        return value
+
+    def to_representation(self, instance):
+        data = super().to_representation(instance)
+        request = self.context.get('request')
+        data['banner'] = build_media_url(instance.banner, request) if instance.banner else None
+        return data
 
     def get_is_owner(self, obj):
         request = self.context.get('request')
@@ -384,12 +401,19 @@ class PublicCollectionSummarySerializer(serializers.ModelSerializer):
     owner_id = serializers.IntegerField(source='library.user.id', read_only=True)
     owner_username = serializers.CharField(source='library.user.username', read_only=True)
     visible_item_count = serializers.IntegerField(read_only=True)
+    banner = serializers.SerializerMethodField()
 
     class Meta:
         model = Collection
         fields = [
-            'id', 'name', 'description', 'owner_id', 'owner_username', 'visible_item_count',
+            'id', 'name', 'description', 'owner_id', 'owner_username',
+            'visible_item_count', 'banner',
         ]
+
+    def get_banner(self, obj):
+        if not obj.banner:
+            return None
+        return build_media_url(obj.banner, self.context.get('request'))
 
 
 class FeaturedTextThumbnailSerializer(serializers.ModelSerializer):

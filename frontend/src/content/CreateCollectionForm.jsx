@@ -25,6 +25,8 @@ const schema = yup.object().shape({
 const CreateCollectionForm = () => {
     const { t } = useTranslation('content');
     const [generalError, setGeneralError] = useState('');
+    const [bannerFile, setBannerFile] = useState(null);
+    const [bannerError, setBannerError] = useState('');
     const navigate = useNavigate();
     const {
         register,
@@ -40,14 +42,40 @@ const CreateCollectionForm = () => {
 
     const descriptionValue = watch('description') || '';
 
+    const onBannerSelected = (event) => {
+        const file = event.target.files?.[0];
+        setBannerError('');
+        if (!file) {
+            setBannerFile(null);
+            return;
+        }
+        if (file.size > 3 * 1024 * 1024) {
+            setBannerFile(null);
+            setBannerError(t('collectionForm.bannerHelp'));
+            event.target.value = '';
+            return;
+        }
+        setBannerFile(file);
+    };
+
     const onSubmit = async (data) => {
         setGeneralError('');
         try {
-            await contentApi.createCollection({
-                name: data.name,
-                description: (data.description || '').trim(),
-                is_public: !!data.is_public,
-            });
+            const description = (data.description || '').trim();
+            if (bannerFile) {
+                const formData = new FormData();
+                formData.append('name', data.name);
+                formData.append('description', description);
+                formData.append('is_public', data.is_public ? 'true' : 'false');
+                formData.append('banner', bannerFile);
+                await contentApi.createCollection(formData);
+            } else {
+                await contentApi.createCollection({
+                    name: data.name,
+                    description,
+                    is_public: !!data.is_public,
+                });
+            }
             navigate('/content/collections');
         } catch (error) {
             console.error('Failed to create collection:', error);
@@ -100,6 +128,35 @@ const CreateCollectionForm = () => {
                         inputProps={{ maxLength: 300 }}
                         sx={{ mb: 2 }}
                     />
+
+                    <Box sx={{ mb: 2 }}>
+                        <Typography variant="body2" component="label" htmlFor="collection-banner">
+                            {t('collectionForm.banner')}
+                        </Typography>
+                        <Typography variant="caption" color="text.secondary" display="block" sx={{ mb: 1 }}>
+                            {t('collectionForm.bannerHelp')}
+                        </Typography>
+                        <Button variant="outlined" component="label" htmlFor="collection-banner">
+                            {t('collectionForm.banner')}
+                            <input
+                                id="collection-banner"
+                                type="file"
+                                accept="image/*"
+                                hidden
+                                onChange={onBannerSelected}
+                            />
+                        </Button>
+                        {bannerFile && (
+                            <Typography variant="body2" sx={{ mt: 1 }}>
+                                {bannerFile.name}
+                            </Typography>
+                        )}
+                        {bannerError && (
+                            <Typography variant="caption" color="error" display="block" sx={{ mt: 0.5 }}>
+                                {bannerError}
+                            </Typography>
+                        )}
+                    </Box>
 
                     <Controller
                         name="is_public"

@@ -71,6 +71,7 @@ import LibraryUploadContent from './content/LibraryUploadContent.jsx';
 import LibraryFolderUpload from './content/LibraryFolderUpload.jsx';
 import LibraryUser from './content/LibraryUser.jsx';
 import CollectionsUser from './content/CollectionsUser.jsx';
+import SharedCollections from './content/SharedCollections.jsx';
 import CreateCollectionForm from './content/CreateCollectionForm.jsx';
 import Collection from './content/Collection.jsx';
 import CollectionEditContent from './content/CollectionEditContent.jsx';
@@ -259,6 +260,7 @@ const AppContent = () => {
             <Route path="content">
               <Route path="library_user" element={<LibraryUser />} />
               <Route path="collections" element={<CollectionsUser />} />
+              <Route path="collections/shared" element={<SharedCollections />} />
               <Route path="collections/create" element={<CreateCollectionForm />} />
               <Route path="collections/:collectionId" element={<Collection />} />
               <Route path="collections/:collectionId/edit" element={<ProtectedRoute><CollectionEditContent /></ProtectedRoute>} />

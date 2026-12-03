@@ -28,6 +28,7 @@ const Collection = () => {
     const [collectionDescription, setCollectionDescription] = useState('');
     const [isOwner, setIsOwner] = useState(false);
     const [ownerUsername, setOwnerUsername] = useState('');
+    const [bannerUrl, setBannerUrl] = useState('');
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState(null);
     const [page, setPage] = useState(0);
@@ -42,6 +43,7 @@ const Collection = () => {
                 setCollectionDescription(collectionInfo.description || '');
                 setIsOwner(!!collectionInfo.is_owner);
                 setOwnerUsername(collectionInfo.owner_username || '');
+                setBannerUrl(collectionInfo.banner || '');
             } catch (err) {
                 console.error('Error fetching collection metadata:', err);
                 setError(err.response?.data?.error || t('collections.fetchError'));
@@ -112,6 +114,22 @@ const Collection = () => {
 
     return (
         <Box sx={{ pt: 12, px: 3 }}>
+            {bannerUrl && (
+                <Box
+                    component="img"
+                    src={bannerUrl}
+                    alt={t('collections.bannerAlt', { name: collectionName })}
+                    sx={{
+                        width: '100%',
+                        maxHeight: 320,
+                        objectFit: 'cover',
+                        borderRadius: 1,
+                        mb: 3,
+                        display: 'block',
+                        bgcolor: 'action.hover',
+                    }}
+                />
+            )}
             <Box sx={{ display: 'flex', alignItems: 'center', mb: 3, flexWrap: 'wrap', gap: 1 }}>
                 <IconButton onClick={handleBack} sx={{ mr: 2 }}>
                     <ArrowBackIcon />

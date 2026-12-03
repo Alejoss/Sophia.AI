@@ -1065,6 +1065,7 @@ class PublicCollectionsAPITests(APITestCase):
         self.assertEqual(row['name'], 'Public Shelf')
         self.assertEqual(row['owner_username'], 'owner')
         self.assertEqual(row['visible_item_count'], 1)
+        self.assertIsNone(row['banner'])
 
     def test_public_list_filter_by_owner(self):
         self.client.force_authenticate(user=self.viewer)
@@ -1214,6 +1215,45 @@ class PublicCollectionsAPITests(APITestCase):
         url = reverse('content:collection-detail', args=[self.collection.id])
         response = self.client.patch(url, {'name': 'Hacked'}, format='json')
         self.assertEqual(response.status_code, status.HTTP_401_UNAUTHORIZED)
+
+    def _tiny_gif(self):
+        return (
+            b'GIF89a\x01\x00\x01\x00\x80\x00\x00\xff\xff\xff\x00\x00\x00'
+            b'!\xf9\x04\x01\x00\x00\x00\x00,\x00\x00\x00\x00\x01\x00\x01'
+            b'\x00\x00\x02\x02D\x01\x00;'
+        )
+
+    def test_owner_can_upload_and_clear_collection_banner(self):
+        self.client.force_authenticate(user=self.owner)
+        url = reverse('content:collection-detail', args=[self.collection.id])
+        uploaded = SimpleUploadedFile('banner.gif', self._tiny_gif(), content_type='image/gif')
+        response = self.client.patch(url, {'banner': uploaded}, format='multipart')
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        self.assertIn('collection_banners/', response.data['banner'])
+        self.collection.refresh_from_db()
+        self.assertTrue(self.collection.banner)
+
+        public = self.client.get(reverse('content:public-collections'))
+        self.assertEqual(public.status_code, status.HTTP_200_OK)
+        self.assertIn('collection_banners/', public.data['results'][0]['banner'])
+
+        cleared = self.client.patch(url, {'clear_banner': True}, format='json')
+        self.assertEqual(cleared.status_code, status.HTTP_200_OK)
+        self.assertIsNone(cleared.data['banner'])
+        self.collection.refresh_from_db()
+        self.assertFalse(self.collection.banner)
+
+    def test_banner_over_size_limit_is_rejected(self):
+        self.client.force_authenticate(user=self.owner)
+        url = reverse('content:collection-detail', args=[self.collection.id])
+        # Trailing bytes keep the GIF readable while pushing the upload over 3 MB.
+        oversized = self._tiny_gif() + (b'x' * (3 * 1024 * 1024))
+        uploaded = SimpleUploadedFile('banner.gif', oversized, content_type='image/gif')
+        response = self.client.patch(url, {'banner': uploaded}, format='multipart')
+        self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
+        self.assertIn('banner', response.data)
+        self.collection.refresh_from_db()
+        self.assertFalse(self.collection.banner)
 
 
 class FeaturedTextWithThumbnailsAPITests(APITestCase):
