@@ -33,6 +33,45 @@ export const createContentDetailUrl = (contentId, context, contextId) => {
   return url;
 };
 
+/**
+ * Accept only same-app paths so a `from` query cannot redirect off-site.
+ */
+export const safeInternalPath = (value) => {
+  if (typeof value !== 'string') return null;
+  const path = value.trim();
+  if (!path.startsWith('/') || path.startsWith('//')) return null;
+  if (path.includes('\\') || path.includes('://')) return null;
+  if (/[\u0000-\u001F\u007F]/.test(path)) return null;
+  return path;
+};
+
+/** Remember the page that opened a content detail, including across a new tab. */
+export const withReturnPath = (url, from) => {
+  const origin = safeInternalPath(from);
+  if (!url || !origin) return url;
+  const hashIndex = url.indexOf('#');
+  const hash = hashIndex >= 0 ? url.slice(hashIndex) : '';
+  const withoutHash = hashIndex >= 0 ? url.slice(0, hashIndex) : url;
+  const queryIndex = withoutHash.indexOf('?');
+  const path = queryIndex >= 0 ? withoutHash.slice(0, queryIndex) : withoutHash;
+  const params = new URLSearchParams(queryIndex >= 0 ? withoutHash.slice(queryIndex + 1) : '');
+  params.set('from', origin);
+  const qs = params.toString();
+  return `${path}${qs ? `?${qs}` : ''}${hash}`;
+};
+
+export const returnPathFromLocation = (location) => {
+  if (!location?.pathname) return '';
+  return `${location.pathname}${location.search || ''}`;
+};
+
+export const isSameLibraryDetail = (path, contentId) => {
+  const safe = safeInternalPath(path);
+  if (!safe || contentId == null || contentId === '') return false;
+  const pathname = safe.split('#')[0].split('?')[0];
+  return pathname === `/content/${contentId}/library`;
+};
+
 export const TOPIC_TABS = {
   CONTENT: 'content',
   TIMELINE: 'timeline',

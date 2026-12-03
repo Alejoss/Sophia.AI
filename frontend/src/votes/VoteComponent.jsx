@@ -8,7 +8,7 @@ import { AuthContext } from '../context/AuthContext';
 import i18n from '../i18n';
 import useAuthErrorHandler, { AUTH_ERROR_STRATEGY } from '../hooks/useAuthErrorHandler';
 
-const VoteComponent = ({ type, ids, initialVoteCount = 0, initialUserVote = 0 }) => {
+const VoteComponent = ({ type, ids, initialVoteCount = 0, initialUserVote = 0, compact = false }) => {
   const { authState } = useContext(AuthContext);
   const { handleAuthError, getErrorMessage } = useAuthErrorHandler();
   const [voteCount, setVoteCount] = useState(Number(initialVoteCount) || 0);
@@ -135,13 +135,14 @@ const VoteComponent = ({ type, ids, initialVoteCount = 0, initialUserVote = 0 })
   'Votar a favor';
 
   return (
-    <Box display="flex" alignItems="center">
+    <Box display="flex" alignItems="center" sx={compact ? { my: -0.5 } : undefined}>
             <Tooltip title={upvoteTooltip}>
                 <span>
                     <IconButton
             onClick={() => handleVote('upvote')}
             color={upvoteColor}
             disabled={isDisabled}
+            size={compact ? 'small' : 'medium'}
             className={upvoteColor === 'primary' ? 'MuiIconButton-colorPrimary' : ''}
             sx={{
               color: upvoteColor === 'primary' ? '#1976d2 !important' : '#757575 !important',
@@ -157,13 +158,14 @@ const VoteComponent = ({ type, ids, initialVoteCount = 0, initialUserVote = 0 })
                     </IconButton>
                 </span>
             </Tooltip>
-            <Typography variant="body1" sx={{ mx: 1, minWidth: '20px', textAlign: 'center', color: 'text.primary' }}>
+            <Typography variant={compact ? 'body2' : 'body1'} sx={{ mx: compact ? 0.25 : 1, minWidth: '20px', textAlign: 'center', color: 'text.primary' }}>
                 {voteCount}
             </Typography>
             <IconButton
         onClick={() => handleVote('downvote')}
         color={downvoteColor}
         disabled={isDisabled}
+        size={compact ? 'small' : 'medium'}
         className={downvoteColor === 'primary' ? 'MuiIconButton-colorPrimary' : ''}
         sx={{
           color: downvoteColor === 'primary' ? '#1976d2 !important' : '#757575 !important',
@@ -185,7 +187,8 @@ VoteComponent.propTypes = {
   type: PropTypes.oneOf(['content', 'comment', 'knowledge_path', 'publication', 'content_suggestion', 'consultation', 'optional_content']).isRequired,
   ids: PropTypes.object.isRequired,
   initialVoteCount: PropTypes.number,
-  initialUserVote: PropTypes.number
+  initialUserVote: PropTypes.number,
+  compact: PropTypes.bool,
 };
 
 export default VoteComponent;

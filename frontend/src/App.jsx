@@ -35,7 +35,7 @@ import BookClubMeetings from './bookClubs/BookClubMeetings.jsx';
 import CourseAulaLayout from './courses/aula/CourseAulaLayout.jsx';
 import CourseAulaOverview from './courses/aula/CourseAulaOverview.jsx';
 import CourseAulaMissions from './courses/aula/CourseAulaMissions.jsx';
-import CourseAulaForum from './courses/aula/CourseAulaForum.jsx';
+import CourseAulaForum, { CourseAulaForumQuestion } from './courses/aula/CourseAulaForum.jsx';
 import CourseAulaCommunity from './courses/aula/CourseAulaCommunity.jsx';
 import CourseAulaInvestigation from './courses/aula/CourseAulaInvestigation.jsx';
 import CourseAulaMeetings from './courses/aula/CourseAulaMeetings.jsx';
@@ -71,6 +71,7 @@ import LibraryUploadContent from './content/LibraryUploadContent.jsx';
 import LibraryFolderUpload from './content/LibraryFolderUpload.jsx';
 import LibraryUser from './content/LibraryUser.jsx';
 import CollectionsUser from './content/CollectionsUser.jsx';
+import SharedCollections from './content/SharedCollections.jsx';
 import CreateCollectionForm from './content/CreateCollectionForm.jsx';
 import Collection from './content/Collection.jsx';
 import CollectionEditContent from './content/CollectionEditContent.jsx';
@@ -218,6 +219,7 @@ const AppContent = () => {
             <Route index element={<CourseAulaOverview />} />
             <Route path="misiones" element={<CourseAulaMissions />} />
             <Route path="foro" element={<CourseAulaForum />} />
+            <Route path="foro/:questionId" element={<CourseAulaForumQuestion />} />
             <Route path="comunidad" element={<CourseAulaCommunity />} />
             <Route path="investigacion" element={<CourseAulaInvestigation />} />
             <Route path="reuniones" element={<CourseAulaMeetings />} />
@@ -259,6 +261,7 @@ const AppContent = () => {
             <Route path="content">
               <Route path="library_user" element={<LibraryUser />} />
               <Route path="collections" element={<CollectionsUser />} />
+              <Route path="collections/shared" element={<SharedCollections />} />
               <Route path="collections/create" element={<CreateCollectionForm />} />
               <Route path="collections/:collectionId" element={<Collection />} />
               <Route path="collections/:collectionId/edit" element={<ProtectedRoute><CollectionEditContent /></ProtectedRoute>} />

@@ -19,6 +19,7 @@ import {
 "@mui/material";
 import { useNavigate, Link, useLocation } from "react-router-dom";
 import { resolveMediaUrl } from "../utils/fileUtils";
+import { returnPathFromLocation, withReturnPath } from "../utils/urlUtils";
 import DescriptionIcon from "@mui/icons-material/Description";
 import PictureAsPdfIcon from "@mui/icons-material/PictureAsPdf";
 import ArticleIcon from "@mui/icons-material/Article";
@@ -1385,7 +1386,10 @@ const ContentDisplay = ({
                     onClick={(e) => {
                       e.stopPropagation();
                       const id = contentData.id || content.id;
-                      const path = `/content/${id}/library`;
+                      const path = withReturnPath(
+                        `/content/${id}/library`,
+                        returnPathFromLocation(location),
+                      );
                       window.open(path, '_blank', 'noopener,noreferrer');
                     }}
                     sx={{

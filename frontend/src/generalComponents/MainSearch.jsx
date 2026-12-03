@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import i18n from '../i18n';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, Link as RouterLink } from 'react-router-dom';
 import { useForm, Controller } from 'react-hook-form';
 import * as yup from 'yup';
 import { yupResolver } from '@hookform/resolvers/yup';
@@ -21,6 +21,7 @@ import {
   Alert,
   Stack,
   Paper,
+  IconButton,
 } from '@mui/material';
 import generalApi from '../api/generalApi';
 import contentApi from '../api/contentApi';
@@ -29,6 +30,8 @@ import FeaturedEventBanner from '../events/FeaturedEventBanner';
 
 import TopicIcon from '@mui/icons-material/Label';
 import KnowledgePathIcon from '@mui/icons-material/AccountTree';
+import ChevronLeftIcon from '@mui/icons-material/ChevronLeft';
+import ChevronRightIcon from '@mui/icons-material/ChevronRight';
 
 const searchSchema = yup.object({
   query: yup
@@ -63,7 +66,28 @@ const MainSearch = () => {
   const [featuredTotalPages, setFeaturedTotalPages] = useState(1);
   const FEATURED_PAGE_SIZE = 20;
   const featuredSeedRef = useRef(String(Math.floor(Math.random() * 2_147_483_647)));
+  const collectionsScrollerRef = useRef(null);
+  const [canScrollCollectionsPrev, setCanScrollCollectionsPrev] = useState(false);
+  const [canScrollCollectionsNext, setCanScrollCollectionsNext] = useState(false);
   const navigate = useNavigate();
+
+  const updateCollectionScroll = () => {
+    const node = collectionsScrollerRef.current;
+    if (!node) return;
+    const maxScroll = node.scrollWidth - node.clientWidth;
+    setCanScrollCollectionsPrev(node.scrollLeft > 4);
+    setCanScrollCollectionsNext(maxScroll > 4 && node.scrollLeft < maxScroll - 4);
+  };
+
+  const scrollCollections = (direction) => {
+    const node = collectionsScrollerRef.current;
+    if (!node) return;
+    const card = node.firstElementChild;
+    const styles = window.getComputedStyle(node);
+    const gap = Number.parseFloat(styles.columnGap || styles.gap) || 16;
+    const distance = (card?.getBoundingClientRect().width || node.clientWidth) + gap;
+    node.scrollBy({ left: direction * distance, behavior: 'smooth' });
+  };
 
   const loadFeaturedTexts = async (page = 1, { cancelled } = {}) => {
     setFeaturedLoading(true);
@@ -139,6 +163,15 @@ const MainSearch = () => {
       cancelled = true;
     };
   }, [t]);
+
+  useEffect(() => {
+    updateCollectionScroll();
+    const node = collectionsScrollerRef.current;
+    if (!node || typeof ResizeObserver === 'undefined') return undefined;
+    const observer = new ResizeObserver(() => updateCollectionScroll());
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, [publicCollections]);
 
   const runSearch = async (query, searchType, page = 1) => {
     setIsLoading(true);
@@ -304,12 +337,32 @@ const MainSearch = () => {
       </Box>
 
       <Box component="section" aria-labelledby="search-collections-heading" sx={{ mb: 3 }}>
-        <Typography id="search-collections-heading" variant="h6">
-          {t('search.collectionsTitle')}
-        </Typography>
-        <Typography variant="body2" color="text.secondary">
-          {t('search.collectionsHint')}
-        </Typography>
+        <Box
+          sx={{
+            display: 'flex',
+            justifyContent: 'space-between',
+            alignItems: 'flex-start',
+            gap: 2,
+            flexWrap: 'wrap',
+          }}
+        >
+          <Box>
+            <Typography id="search-collections-heading" variant="h6">
+              {t('search.collectionsTitle')}
+            </Typography>
+            <Typography variant="body2" color="text.secondary">
+              {t('search.collectionsHint')}
+            </Typography>
+          </Box>
+          <Button
+            component={RouterLink}
+            to="/content/collections/shared"
+            size="small"
+            sx={{ flexShrink: 0 }}
+          >
+            {t('search.viewAllCollections')}
+          </Button>
+        </Box>
         {publicLoading && (
           <Typography variant="body2" sx={{ mt: 1 }}>
             {t('search.collectionsLoading')}
@@ -326,19 +379,44 @@ const MainSearch = () => {
           </Typography>
         )}
         {!publicLoading && publicCollections.length > 0 && (
-          <Box
-            sx={{
-              mt: 1.5,
-              display: 'grid',
-              gap: 2,
-              gridTemplateColumns: { xs: '1fr', md: 'repeat(3, minmax(0, 1fr))' },
-            }}
-          >
+          <Stack direction="row" spacing={0.5} alignItems="center" sx={{ mt: 1.5 }}>
+            {publicCollections.length > 1 && (
+              <IconButton
+                aria-label={t('search.previousCollections')}
+                onClick={() => scrollCollections(-1)}
+                disabled={!canScrollCollectionsPrev}
+                size="small"
+              >
+                <ChevronLeftIcon />
+              </IconButton>
+            )}
+            <Box
+              ref={collectionsScrollerRef}
+              onScroll={updateCollectionScroll}
+              sx={{
+                flex: 1,
+                minWidth: 0,
+                display: 'flex',
+                gap: 2,
+                overflowX: 'auto',
+                scrollSnapType: 'x mandatory',
+                WebkitOverflowScrolling: 'touch',
+                scrollbarWidth: 'none',
+                '&::-webkit-scrollbar': { display: 'none' },
+              }}
+            >
             {publicCollections.map((c) => (
               <Card
                 key={c.id}
+                data-collection-card
                 variant="outlined"
                 sx={{
+                  flex: {
+                    xs: '0 0 85%',
+                    sm: '0 0 calc((100% - 16px) / 2)',
+                    md: '0 0 calc((100% - 32px) / 3)',
+                  },
+                  scrollSnapAlign: 'start',
                   bgcolor: 'background.paper',
                   borderColor: 'divider',
                 }}
@@ -348,6 +426,27 @@ const MainSearch = () => {
                     navigate(`/content/collections/${c.id}`, { state: { from: '/search' } })
                   }
                 >
+                  <Box
+                    sx={{
+                      aspectRatio: '21 / 8',
+                      bgcolor: 'action.hover',
+                      overflow: 'hidden',
+                    }}
+                  >
+                    {c.banner ? (
+                      <Box
+                        component="img"
+                        src={c.banner}
+                        alt=""
+                        sx={{
+                          width: '100%',
+                          height: '100%',
+                          objectFit: 'cover',
+                          display: 'block',
+                        }}
+                      />
+                    ) : null}
+                  </Box>
                   <CardContent sx={{ py: 2 }}>
                     <Typography variant="subtitle1" fontWeight={600} gutterBottom component="div">
                       {c.name}
@@ -377,7 +476,18 @@ const MainSearch = () => {
                 </CardActionArea>
               </Card>
             ))}
-          </Box>
+            </Box>
+            {publicCollections.length > 1 && (
+              <IconButton
+                aria-label={t('search.nextCollections')}
+                onClick={() => scrollCollections(1)}
+                disabled={!canScrollCollectionsNext}
+                size="small"
+              >
+                <ChevronRightIcon />
+              </IconButton>
+            )}
+          </Stack>
         )}
       </Box>
 

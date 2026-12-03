@@ -7,8 +7,13 @@ import { renderWithProviders } from '../../test/formTestUtils.jsx';
 import knowledgePathsApi from '../../api/knowledgePathsApi.js';
 
 vi.mock('../../comments/CommentSection.jsx', () => ({
-  default: ({ optionalContentId, course }) => (
-    <div data-testid={`comments-${optionalContentId}`}>{course}</div>
+  default: ({ optionalContentId, course, suppressEmptyState }) => (
+    <div
+      data-testid={`comments-${optionalContentId}`}
+      data-suppress-empty={suppressEmptyState ? 'yes' : 'no'}
+    >
+      {course}
+    </div>
   ),
 }));
 
@@ -89,15 +94,21 @@ describe('CourseAulaMissions optional missions', () => {
     renderMissions();
 
     expect(screen.getByRole('heading', { name: 'Misiones opcionales' })).toBeInTheDocument();
+    expect(screen.getByText('Para comentar, marca el contenido como revisado.')).toBeInTheDocument();
     expect(screen.getByText('De la misión 1. Nodos y minería')).toBeInTheDocument();
 
     const external = screen.getByRole('link', { name: 'El libro blanco' });
     expect(external).toHaveAttribute('href', 'https://bitcoin.org/bitcoin.pdf');
-    expect(screen.getByTestId('votes-21')).toHaveTextContent('4');
-    expect(screen.getByTestId('comments-21')).toHaveTextContent('real-historia-bitcoin');
+    const votes = screen.getByTestId('votes-21');
+    expect(votes).toHaveTextContent('4');
+    expect(external.parentElement.parentElement).toContainElement(votes);
+    const comments = screen.getByTestId('comments-21');
+    expect(comments).toHaveTextContent('real-historia-bitcoin');
+    expect(comments).toHaveAttribute('data-suppress-empty', 'yes');
+    expect(external.parentElement.parentElement).not.toContainElement(comments);
 
     const internal = screen.getByRole('link', { name: 'Ensayo guardado' });
-    expect(internal).toHaveAttribute('href', '/content/8/library?course=real-historia-bitcoin');
+    expect(internal).toHaveAttribute('href', '/content/8/library?from=%2F&course=real-historia-bitcoin');
     expect(screen.getByTestId('votes-22')).toHaveTextContent('0');
     expect(screen.getByTestId('comments-22')).toBeInTheDocument();
   });

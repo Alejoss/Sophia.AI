@@ -19,6 +19,16 @@ class Library(models.Model):
         return f"{self.name} (Owner: {self.user.username})"
 
 
+def collection_banner_upload_path(instance, filename):
+    """S3 path for a collection's wide banner.
+
+    Example: collection_banners/<library_id>/<uuid>_<filename>
+    """
+    safe_name = sanitize_filename_for_s3_key(filename)
+    library_id = instance.library_id or 0
+    return f"collection_banners/{library_id}/{uuid.uuid4().hex}_{safe_name}"
+
+
 class Collection(models.Model):
     # Organizes content within a library into distinct categories or themes.
     library = models.ForeignKey(Library, on_delete=models.CASCADE)
@@ -32,6 +42,13 @@ class Collection(models.Model):
     is_public = models.BooleanField(
         default=False,
         help_text="When true, authenticated users can discover this collection and view visible items.",
+    )
+    banner = models.ImageField(
+        upload_to=collection_banner_upload_path,
+        null=True,
+        blank=True,
+        max_length=255,
+        help_text="Wide image shown on the shared collections page and on the collection.",
     )
 
     def __str__(self):

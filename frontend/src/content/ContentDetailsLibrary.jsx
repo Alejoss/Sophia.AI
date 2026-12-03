@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useContext } from 'react';
-import { Link as RouterLink, useNavigate, useParams, useLocation } from 'react-router-dom';
+import { Link as RouterLink, useNavigate, useParams, useLocation, useNavigationType } from 'react-router-dom';
 import { Card, Typography, Box, Button, Alert, Link } from '@mui/material';
 import EditIcon from '@mui/icons-material/Edit';
 import ArrowBackIcon from '@mui/icons-material/ArrowBack';
@@ -13,6 +13,7 @@ import ContentBitcoinAnchor from './ContentBitcoinAnchor';
 import AddToLibraryModal from '../components/AddToLibraryModal';
 import FileSuggestionUploadDialog from './FileSuggestionUploadDialog';
 import ContentDetailSkeleton from '../components/ContentDetailSkeleton';
+import { isSameLibraryDetail, safeInternalPath } from '../utils/urlUtils';
 
 // ContentDisplay Mode: "detailed" - Full content detail view in library context
 const ContentDetailsLibrary = () => {
@@ -28,6 +29,7 @@ const ContentDetailsLibrary = () => {
     const { contentId } = useParams();
     const navigate = useNavigate();
     const location = useLocation();
+    const navigationType = useNavigationType();
     const { authState } = useContext(AuthContext);
     const currentUser = authState.user;
 
@@ -104,6 +106,28 @@ const ContentDetailsLibrary = () => {
         );
 
     const isInUserLibrary = isOwner || isOwnLibraryView;
+
+    const recordedOrigin = safeInternalPath(searchParams.get('from'))
+        || safeInternalPath(typeof location.state?.from === 'string' ? location.state.from : null);
+    const origin = recordedOrigin && !isSameLibraryDetail(recordedOrigin, contentId)
+        ? recordedOrigin
+        : null;
+    // Same-tab clicks keep the previous page in history. A new tab (the
+    // magnifying glass) has no history, so it records the origin in `from`.
+    const canReturnInHistory = navigationType === 'PUSH' || navigationType === 'REPLACE';
+    const returnsToOrigin = canReturnInHistory || Boolean(origin);
+
+    const handleBack = () => {
+        if (canReturnInHistory) {
+            navigate(-1);
+            return;
+        }
+        if (origin) {
+            navigate(origin);
+            return;
+        }
+        navigate('/content/library_user');
+    };
     const isOriginalUploader = !!content?.is_original_uploader;
     const hasFileAvailable = !!(content?.has_file_available || content?.file_details?.file);
     const canSuggestFile = !!(content?.can_suggest_file && !hasFileAvailable);
@@ -158,26 +182,24 @@ const ContentDetailsLibrary = () => {
             </Link>
             {/* Action Buttons */}
             <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 2, mb: 2 }}>
+                {(returnsToOrigin || isInUserLibrary) && (
+                    <Button
+                        variant="outlined"
+                        startIcon={<ArrowBackIcon />}
+                        onClick={handleBack}
+                    >
+                        {returnsToOrigin ? t('actions.back') : t('detailsLibrary.goToLibrary')}
+                    </Button>
+                )}
                 {isInUserLibrary ? (
-                    // Owner actions
-                    <>
-                        <Button
-                            variant="outlined"
-                            startIcon={<ArrowBackIcon />}
-                            onClick={() => navigate('/content/library_user')}
-                        >
-                            {t('detailsLibrary.goToLibrary')}
-                        </Button>
-                        <Button
-                            variant="outlined"
-                            startIcon={<EditIcon />}
-                            onClick={() => navigate(`/content/${contentId}/edit`)}
-                        >
-                            {t('detailsLibrary.editProfile')}
-                        </Button>
-                    </>
+                    <Button
+                        variant="outlined"
+                        startIcon={<EditIcon />}
+                        onClick={() => navigate(`/content/${contentId}/edit`)}
+                    >
+                        {t('detailsLibrary.editProfile')}
+                    </Button>
                 ) : (
-                    // Non-owner actions - only Add to Library button
                     <AddToLibraryModal
                         content={content}
                         onSuccess={() => {}}

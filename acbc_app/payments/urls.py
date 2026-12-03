@@ -7,7 +7,12 @@ from payments.views_course_admin import (
     StaffCourseEventUnlinkView,
     StaffCourseListCreateView,
 )
-from payments.views_course_aula import CourseAulaMembersView, CourseAulaView
+from payments.views_course_aula import (
+    CourseAulaMembersView,
+    CourseAulaView,
+    CourseDiscussionQuestionDetailView,
+    CourseDiscussionQuestionListCreateView,
+)
 from payments.views_transcript_generation import (
     TranscriptGenerationBchPaymentView,
     TranscriptGenerationBchVerifyView,
@@ -40,6 +45,16 @@ urlpatterns = [
         'courses/<slug:course_code>/aula/members/',
         CourseAulaMembersView.as_view(),
         name='course-aula-members',
+    ),
+    path(
+        'courses/<slug:course_code>/discussion-questions/',
+        CourseDiscussionQuestionListCreateView.as_view(),
+        name='course-discussion-questions',
+    ),
+    path(
+        'courses/<slug:course_code>/discussion-questions/<int:pk>/',
+        CourseDiscussionQuestionDetailView.as_view(),
+        name='course-discussion-question-detail',
     ),
     path('courses/<slug:course_code>/', views.CourseDetailView.as_view(), name='course-detail'),
     path('course-purchases/', views.CoursePurchaseView.as_view(), name='course-purchase-create'),

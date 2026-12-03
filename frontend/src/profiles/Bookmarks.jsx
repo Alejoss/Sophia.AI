@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useContext } from "react";
-import { useNavigate } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import {
   Box,
@@ -20,6 +20,7 @@ import DeleteIcon from "@mui/icons-material/Delete";
 import AddToLibraryModal from "../components/AddToLibraryModal";
 import ContentDisplay from "../content/ContentDisplay";
 import { AuthContext } from "../context/AuthContext";
+import { returnPathFromLocation, withReturnPath } from "../utils/urlUtils";
 
 const Bookmarks = () => {
   const { t } = useTranslation('profiles');
@@ -28,6 +29,7 @@ const Bookmarks = () => {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const navigate = useNavigate();
+  const location = useLocation();
 
   const fetchBookmarks = async () => {
     try {
@@ -56,7 +58,10 @@ const Bookmarks = () => {
       if (topic) {
         navigate(`/content/${object_id}/topic/${topic.id}`);
       } else {
-        navigate(`/content/${object_id}/library`);
+        navigate(withReturnPath(
+          `/content/${object_id}/library`,
+          returnPathFromLocation(location),
+        ));
       }
     } else if (content_type_name === "knowledgepath") {
       navigate(`/knowledge_path/${object_id}`);

@@ -15,8 +15,9 @@ import SearchIcon from "@mui/icons-material/Search";
 import UploadFileIcon from "@mui/icons-material/UploadFile";
 import { useTranslation } from "react-i18next";
 import contentApi from "../api/contentApi";
-import { useNavigate } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
 import { resolveMediaUrl } from "../utils/fileUtils";
+import { returnPathFromLocation, withReturnPath } from "../utils/urlUtils";
 import { AuthContext } from "../context/AuthContext";
 import ContentDisplay from "./ContentDisplay";
 
@@ -34,6 +35,7 @@ const LibraryUser = () => {
   const [rowsPerPage, setRowsPerPage] = useState(DEFAULT_PAGE_SIZE);
   const [totalCount, setTotalCount] = useState(0);
   const navigate = useNavigate();
+  const location = useLocation();
   const { authState } = useContext(AuthContext);
   const currentUser = authState.user;
   const isAuthenticated = authState.isAuthenticated;
@@ -324,7 +326,10 @@ const LibraryUser = () => {
                     }}
                     onClick={() =>
                       navigate(
-                        `/content/${contentProfile.content.id}/library?context=library&id=${currentUser.id}`
+                        withReturnPath(
+                          `/content/${contentProfile.content.id}/library?context=library&id=${currentUser.id}`,
+                          returnPathFromLocation(location),
+                        )
                       )
                     }
                   >
@@ -378,7 +383,10 @@ const LibraryUser = () => {
                 showAuthor={true}
                 onClick={() =>
                   navigate(
-                    `/content/${contentProfile.content.id}/library?context=library&id=${currentUser.id}`
+                    withReturnPath(
+                      `/content/${contentProfile.content.id}/library?context=library&id=${currentUser.id}`,
+                      returnPathFromLocation(location),
+                    )
                   )
                 }
               />

@@ -40,6 +40,7 @@ const CommentSection = ({
     hideComments = false,
     hideForm = false,
     hideFormNotice = null,
+    suppressEmptyState = false,
     onAfterMutate = null,
     title,
     placeholder,
@@ -192,111 +193,143 @@ const CommentSection = ({
         }
     };
 
-    if (loading && !hideComments) return <Typography>{t('section.loading')}</Typography>;
+    if (loading && !hideComments) {
+        if (suppressEmptyState) return null;
+        return <Typography>{t('section.loading')}</Typography>;
+    }
+
+    const hasComments = comments.length > 0;
+    const showComposer = authState.isAuthenticated && !readOnly && !hideForm;
+    const errorSnackbar = (
+        <Snackbar
+            open={!!error}
+            autoHideDuration={6000}
+            onClose={() => setError(null)}
+        >
+            <Alert severity="error" onClose={() => setError(null)}>
+                {error}
+            </Alert>
+        </Snackbar>
+    );
+    const composer = (
+        <Box
+            component="form"
+            onSubmit={handleSubmit(onSubmit)}
+            noValidate
+            sx={{ mb: suppressEmptyState && !hasComments ? 0 : 3 }}
+        >
+            {generalError && (
+                <Alert severity="error" sx={{ mb: 2 }}>
+                    {generalError}
+                </Alert>
+            )}
+            <TextField
+                fullWidth
+                multiline
+                rows={suppressEmptyState ? 2 : 3}
+                placeholder={resolvedPlaceholder}
+                error={!!errors.body}
+                helperText={errors.body?.message}
+                disabled={isSubmitting}
+                sx={{
+                    '& .MuiOutlinedInput-root.MuiInputBase-multiline': {
+                        padding: '12px 14px',
+                    },
+                    '& textarea': {
+                        padding: 0,
+                        backgroundColor: 'transparent !important',
+                    },
+                }}
+                {...register('body')}
+            />
+            <Button
+                type="submit"
+                variant="contained"
+                sx={{ mt: 1 }}
+                disabled={isSubmitting}
+                startIcon={isSubmitting ? <CircularProgress size={18} color="inherit" /> : null}
+            >
+                {isSubmitting ? t('section.submitting') : resolvedSubmitLabel}
+            </Button>
+        </Box>
+    );
+    const commentList = (
+        <Box>
+            {comments.map(comment => (
+                <Comment
+                    key={comment.id}
+                    comment={comment}
+                    depth={0}
+                    allComments={comments}
+                    setAllComments={setComments}
+                    onReplySubmit={handleReplySubmit}
+                    onEditComment={handleUpdateComment}
+                    onDeleteComment={handleDeleteComment}
+                />
+            ))}
+        </Box>
+    );
+
+    if (suppressEmptyState && !hasComments && !showComposer) {
+        return error ? errorSnackbar : null;
+    }
+
+    if (suppressEmptyState && !hasComments) {
+        return (
+            <Box sx={{ mt: 1 }}>
+                {composer}
+                {errorSnackbar}
+            </Box>
+        );
+    }
 
     return (
         <Paper
             variant={dense ? 'outlined' : 'elevation'}
             sx={{ p: dense ? 2 : 3, mt: dense ? 1.5 : 3 }}
         >
-            <Typography variant="h6" gutterBottom>
-                {resolvedTitle}
-            </Typography>
+            {(!suppressEmptyState || hasComments) && (
+                <Typography variant="h6" gutterBottom>
+                    {resolvedTitle}
+                </Typography>
+            )}
 
-            {authState.isAuthenticated && !readOnly && hideForm ? (
-                hideFormNotice ? (
-                    <Alert severity="info" sx={{ mb: 2 }}>
-                        {hideFormNotice}
-                    </Alert>
-                ) : null
-            ) : authState.isAuthenticated && !readOnly ? (
-                <Box
-                    component="form"
-                    onSubmit={handleSubmit(onSubmit)}
-                    noValidate
-                    sx={{ mb: 3 }}
-                >
-                    {generalError && (
-                        <Alert severity="error" sx={{ mb: 2 }}>
-                            {generalError}
-                        </Alert>
-                    )}
-                    <TextField
-                        fullWidth
-                        multiline
-                        rows={3}
-                        placeholder={resolvedPlaceholder}
-                        error={!!errors.body}
-                        helperText={errors.body?.message}
-                        disabled={isSubmitting}
-                        sx={{
-                            '& .MuiOutlinedInput-root.MuiInputBase-multiline': {
-                                padding: '12px 14px',
-                            },
-                            '& textarea': {
-                                padding: 0,
-                                backgroundColor: 'transparent !important',
-                            },
-                        }}
-                        {...register('body')}
-                    />
-                    <Button
-                        type="submit"
-                        variant="contained"
-                        sx={{ mt: 1 }}
-                        disabled={isSubmitting}
-                        startIcon={isSubmitting ? <CircularProgress size={18} color="inherit" /> : null}
-                    >
-                        {isSubmitting ? t('section.submitting') : resolvedSubmitLabel}
-                    </Button>
-                </Box>
-            ) : readOnly ? (
+            {showComposer ? composer : null}
+
+            {!suppressEmptyState && authState.isAuthenticated && !readOnly && hideForm && hideFormNotice ? (
+                <Alert severity="info" sx={{ mb: 2 }}>
+                    {hideFormNotice}
+                </Alert>
+            ) : null}
+
+            {!suppressEmptyState && !showComposer && readOnly ? (
                 <Typography color="text.secondary" sx={{ mb: 2 }}>
                     {t('section.closed')}
                     {hideComments
                         ? t('section.closedHidden')
                         : t('section.closedReadable')}
                 </Typography>
-            ) : (
+            ) : null}
+
+            {!suppressEmptyState && !showComposer && !readOnly && !authState.isAuthenticated ? (
                 <Typography color="text.secondary" sx={{ mb: 2 }}>
                     {t('section.loginPrompt')}
                 </Typography>
-            )}
+            ) : null}
 
-            <Divider sx={{ my: 2 }} />
+            {!suppressEmptyState && <Divider sx={{ my: 2 }} />}
 
             {hideComments ? (
                 <Typography color="text.secondary">
                     {lockedEmptyLabel || t('section.lockedEmpty')}
                 </Typography>
-            ) : comments.length > 0 ? (
-                <Box>
-                    {comments.map(comment => (
-                        <Comment
-                            key={comment.id}
-                            comment={comment}
-                            depth={0}
-                            allComments={comments}
-                            setAllComments={setComments}
-                            onReplySubmit={handleReplySubmit}
-                            onEditComment={handleUpdateComment}
-                            onDeleteComment={handleDeleteComment}
-                        />
-                    ))}
-                </Box>
+            ) : hasComments ? (
+                commentList
             ) : (
                 <Typography color="text.secondary">{resolvedEmptyLabel}</Typography>
             )}
 
-            <Snackbar
-                open={!!error}
-                autoHideDuration={6000}
-                onClose={() => setError(null)}
-            >
-                <Alert severity="error" onClose={() => setError(null)}>
-                    {error}
-                </Alert>
-            </Snackbar>
+            {errorSnackbar}
         </Paper>
     );
 };

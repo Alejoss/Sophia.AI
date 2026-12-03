@@ -383,9 +383,10 @@ Full product docs: [book-clubs.md](../architecture/book-clubs.md).
 ### Foro (Discussion Questions)
 - **GET/POST** `/api/book_clubs/{slug}/discussion-questions/`
 - **GET/PATCH/DELETE** `/api/book_clubs/{slug}/discussion-questions/{id}/`
+- The course classroom uses the same model and UI: **GET/POST** `/api/payments/courses/{code}/discussion-questions/` and **GET/PATCH/DELETE** `/api/payments/courses/{code}/discussion-questions/{id}/`
 - Answers: **GET/POST** `/api/comments/discussion-question/{id}/`
-- Canonical frontend routes: `/club-de-lectura/{slug}/foro` and `/club-de-lectura/{slug}/foro/{id}`; old `/preguntas` routes redirect
-- Post-to-see: members receive no other answers until publishing their own; staff/superusers always see answers
+- Canonical frontend routes: `/club-de-lectura/{slug}/foro` and `/club-de-lectura/{slug}/foro/{id}`; old `/preguntas` routes redirect. Course routes: `/cursos/{code}/aula/foro` and `/cursos/{code}/aula/foro/{id}`
+- Post-to-see: members (or enrolled students) receive no other answers until publishing their own; staff/superusers always see answers
 - One active top-level answer per user; authors may edit/delete their own answer through **PATCH/DELETE** `/api/comments/{comment_id}/`
 - Deleting the member's top-level answer makes it inactive and locks the other answers again
 
