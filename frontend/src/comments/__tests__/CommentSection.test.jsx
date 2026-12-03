@@ -6,6 +6,7 @@ import { renderWithProviders } from '../../test/formTestUtils';
 
 const mockGetTopicComments = vi.fn();
 const mockAddTopicComment = vi.fn();
+const mockGetOptionalContentComments = vi.fn();
 
 vi.mock('../../api/commentsApi', () => ({
   default: {
@@ -20,7 +21,13 @@ vi.mock('../../api/commentsApi', () => ({
     addCommentReply: vi.fn(),
     getDiscussionQuestionComments: vi.fn().mockResolvedValue([]),
     addDiscussionQuestionComment: vi.fn(),
+    getOptionalContentComments: (...args) => mockGetOptionalContentComments(...args),
+    addOptionalContentComment: vi.fn(),
   },
+}));
+
+vi.mock('../../votes/VoteComponent', () => ({
+  default: () => <div data-testid="vote-component" />,
 }));
 
 describe('CommentSection form', () => {
@@ -79,5 +86,74 @@ describe('CommentSection form', () => {
     expect(
       await screen.findByText(/no se pudo agregar el comentario/i),
     ).toBeInTheDocument();
+  });
+});
+
+const optionalComment = {
+  id: 3,
+  body: 'Hal Finney recibió la primera transacción.',
+  author: 2,
+  author_name: 'ana',
+  created_at: new Date().toISOString(),
+  updated_at: new Date().toISOString(),
+  is_edited: false,
+  replies: [],
+  reply_count: 0,
+  is_active: true,
+  vote_count: 0,
+  user_vote: 0,
+};
+
+describe('CommentSection optional mission empty state', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    mockGetOptionalContentComments.mockResolvedValue([]);
+  });
+
+  it('renders nothing when there are no comments and the form is hidden', async () => {
+    const { container } = renderWithProviders(
+      <CommentSection
+        optionalContentId={9}
+        dense
+        hideForm
+        hideFormNotice="Marca este material como revisado para comentar."
+        suppressEmptyState
+      />,
+    );
+
+    await waitFor(() => {
+      expect(mockGetOptionalContentComments).toHaveBeenCalled();
+    });
+    expect(screen.queryByText(/comentarios sobre este material/i)).not.toBeInTheDocument();
+    expect(screen.queryByText(/no hay comentarios todavía/i)).not.toBeInTheDocument();
+    expect(screen.queryByText(/marca este material como revisado/i)).not.toBeInTheDocument();
+    expect(container).toBeEmptyDOMElement();
+  });
+
+  it('shows the composer without the empty-state copy once the material is reviewed', async () => {
+    renderWithProviders(
+      <CommentSection optionalContentId={9} dense suppressEmptyState />,
+    );
+
+    expect(await screen.findByPlaceholderText(/escriba un comentario/i)).toBeInTheDocument();
+    expect(screen.queryByText(/no hay comentarios todavía/i)).not.toBeInTheDocument();
+    expect(screen.queryByText(/comentarios sobre este material/i)).not.toBeInTheDocument();
+  });
+
+  it('shows comments and skips the review notice', async () => {
+    mockGetOptionalContentComments.mockResolvedValue([optionalComment]);
+    renderWithProviders(
+      <CommentSection
+        optionalContentId={9}
+        dense
+        hideForm
+        hideFormNotice="Marca este material como revisado para comentar."
+        suppressEmptyState
+      />,
+    );
+
+    expect(await screen.findByText(/hal finney recibió la primera transacción/i)).toBeInTheDocument();
+    expect(screen.queryByText(/marca este material como revisado/i)).not.toBeInTheDocument();
+    expect(screen.queryByText(/no hay comentarios todavía/i)).not.toBeInTheDocument();
   });
 });
