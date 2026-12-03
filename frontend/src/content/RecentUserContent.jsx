@@ -1,12 +1,15 @@
 import React, { useState, useEffect } from 'react';
 import { Grid, Typography, Box, CircularProgress } from '@mui/material';
+import { useLocation } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import contentApi from '../api/contentApi';
 import ContentDisplay from './ContentDisplay';
+import { returnPathFromLocation, withReturnPath } from '../utils/urlUtils';
 
 // ContentDisplay Mode: "simple" - Uses SimpleContentProfileSerializer for optimized performance
 const RecentUserContent = () => {
   const { t } = useTranslation('content');
+  const location = useLocation();
   const [recentContent, setRecentContent] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
@@ -30,7 +33,14 @@ const RecentUserContent = () => {
   }, [t]);
 
   const handleContentClick = (contentId) => {
-    window.open(`/content/${contentId}/library?context=library`, '_blank', 'noopener,noreferrer');
+    window.open(
+      withReturnPath(
+        `/content/${contentId}/library?context=library`,
+        returnPathFromLocation(location),
+      ),
+      '_blank',
+      'noopener,noreferrer',
+    );
   };
 
   if (loading) {

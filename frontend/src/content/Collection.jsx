@@ -12,6 +12,7 @@ import { useTranslation } from 'react-i18next';
 import contentApi from '../api/contentApi';
 import ContentDisplay from './ContentDisplay';
 import { AuthContext } from '../context/AuthContext';
+import { returnPathFromLocation, withReturnPath } from '../utils/urlUtils';
 
 const DEFAULT_PAGE_SIZE = 24;
 
@@ -170,7 +171,10 @@ const Collection = () => {
                             showAuthor={true}
                             onClick={() =>
                                 navigate(
-                                    `/content/${contentProfile.content.id}/library?context=library&id=${contentProfile.user}`
+                                    withReturnPath(
+                                        `/content/${contentProfile.content.id}/library?context=library&id=${contentProfile.user}`,
+                                        returnPathFromLocation(location),
+                                    ),
                                 )
                             }
                         />

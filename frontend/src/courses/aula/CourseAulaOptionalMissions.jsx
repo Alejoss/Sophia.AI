@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Link as RouterLink } from 'react-router-dom';
+import { Link as RouterLink, useLocation } from 'react-router-dom';
 import {
   Alert,
   Box,
@@ -14,6 +14,7 @@ import knowledgePathsApi from '../../api/knowledgePathsApi';
 import CommentSection from '../../comments/CommentSection';
 import VoteComponent from '../../votes/VoteComponent';
 import { CLUB_ACCENT } from '../../bookClubs/clubTheme';
+import { returnPathFromLocation, withReturnPath } from '../../utils/urlUtils';
 
 const groupByMission = (items) => {
   const groups = [];
@@ -40,6 +41,8 @@ const CourseAulaOptionalMissions = ({
   items,
 }) => {
   const { t } = useTranslation('courses');
+  const location = useLocation();
+  const returnTo = returnPathFromLocation(location);
   const { t: tPaths } = useTranslation('paths');
   const [rows, setRows] = useState(items || []);
   const [error, setError] = useState('');
@@ -93,7 +96,8 @@ const CourseAulaOptionalMissions = ({
           </Typography>
           {group.items.map((row) => {
             const external = row.kind === 'external' || /^https?:\/\//i.test(row.href || row.url || '');
-            const href = row.href || row.url || (row.content_id ? `/content/${row.content_id}/library` : '');
+            const rawHref = row.href || row.url || (row.content_id ? `/content/${row.content_id}/library` : '');
+            const href = external ? rawHref : withReturnPath(rawHref, returnTo);
             return (
               <Box
                 key={row.id}

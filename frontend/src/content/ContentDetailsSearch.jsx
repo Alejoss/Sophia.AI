@@ -116,8 +116,18 @@ const ContentDetailsSearch = () => {
       </Box>
 
       {searchQuery && (
-        <Paper sx={{ p: 2, mb: 3, bgcolor: "info.light" }}>
-          <Typography variant="body1">
+        <Paper
+          sx={{
+            p: 2,
+            mb: 3,
+            bgcolor: (theme) =>
+              theme.palette.mode === "dark"
+                ? "rgba(2, 136, 209, 0.16)"
+                : "info.light",
+            color: "text.primary",
+          }}
+        >
+          <Typography variant="body1" color="inherit">
             {t("detailsSearch.viewingResult")}{" "}
             <strong>"{searchQuery}"</strong>
           </Typography>

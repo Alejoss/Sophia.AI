@@ -97,7 +97,7 @@ describe('CourseAulaMissions optional missions', () => {
     expect(screen.getByTestId('comments-21')).toHaveTextContent('real-historia-bitcoin');
 
     const internal = screen.getByRole('link', { name: 'Ensayo guardado' });
-    expect(internal).toHaveAttribute('href', '/content/8/library?course=real-historia-bitcoin');
+    expect(internal).toHaveAttribute('href', '/content/8/library?from=%2F&course=real-historia-bitcoin');
     expect(screen.getByTestId('votes-22')).toHaveTextContent('0');
     expect(screen.getByTestId('comments-22')).toBeInTheDocument();
   });

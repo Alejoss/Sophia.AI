@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Link as RouterLink } from 'react-router-dom';
+import { Link as RouterLink, useLocation } from 'react-router-dom';
 import {
   Alert,
   Box,
@@ -13,6 +13,7 @@ import { useTranslation } from 'react-i18next';
 import knowledgePathsApi from '../api/knowledgePathsApi';
 import CommentSection from '../comments/CommentSection';
 import VoteComponent from '../votes/VoteComponent';
+import { returnPathFromLocation, withReturnPath } from '../utils/urlUtils';
 
 const OptionalContentList = ({
   pathId,
@@ -23,6 +24,8 @@ const OptionalContentList = ({
   course,
 }) => {
   const { t } = useTranslation('paths');
+  const location = useLocation();
+  const returnTo = returnPathFromLocation(location);
   const [rows, setRows] = useState(items || []);
   const [error, setError] = useState('');
   const [busyId, setBusyId] = useState(null);
@@ -76,7 +79,8 @@ const OptionalContentList = ({
       )}
       {rows.map((row) => {
         const external = row.kind === 'external';
-        const href = row.href || (external ? row.url : `/content/${row.content_id}/library`);
+        const rawHref = row.href || (external ? row.url : `/content/${row.content_id}/library`);
+        const href = external ? rawHref : withReturnPath(rawHref, returnTo);
         return (
           <Box key={row.id} sx={{ py: 1.5, borderTop: 1, borderColor: 'divider' }}>
             <Stack
