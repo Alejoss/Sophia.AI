@@ -59,6 +59,8 @@ const ContentDisplay = ({
   onRemove,
   onEdit,
   onClick,
+  onOpen,
+  onOpenDetails,
   maxImageHeight = 300,
   showAuthor = true,
   showTitle = true,
@@ -1411,6 +1413,10 @@ const ContentDisplay = ({
         case "card":
           // Function to handle card clicks when no onClick prop is provided
           const handleCardClick = (e) => {
+            if (onOpen) {
+              onOpen(e);
+              return;
+            }
             if (onClick) {
               onClick(e);
               return;
@@ -1450,6 +1456,32 @@ const ContentDisplay = ({
               t("display.clickToView")
               }>
               
+              {onOpenDetails &&
+              <Tooltip title={t("watch.details")}>
+                  <IconButton
+                    size="small"
+                    aria-label={t("watch.details")}
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      onOpenDetails(e);
+                    }}
+                    sx={{
+                      position: "absolute",
+                      top: 8,
+                      right: 8,
+                      zIndex: 2,
+                      bgcolor: "background.paper",
+                      color: "text.secondary",
+                      "&:hover": {
+                        bgcolor: "action.hover",
+                        color: "text.primary"
+                      }
+                    }}>
+                    
+                    <SearchIcon fontSize="small" />
+                  </IconButton>
+                </Tooltip>
+              }
               <CardMedia
                 component="div"
                 sx={{
@@ -1474,7 +1506,8 @@ const ContentDisplay = ({
                     favicon,
                     mediaType: contentData.media_type,
                     title,
-                    resolveMediaUrl
+                    resolveMediaUrl,
+                    openImageInNewTab: !onOpen
                   })}
                   fallback={getMediaTypeIcon(contentData)}
                   loading="lazy" />

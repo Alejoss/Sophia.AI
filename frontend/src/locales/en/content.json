@@ -471,6 +471,20 @@
     "renderError": "Could not render the content: {{message}}",
     "fatalError": "Could not display the content: {{message}}"
   },
+  "watch": {
+    "close": "Close",
+    "details": "View details",
+    "upNext": "Up next",
+    "next": "Next",
+    "previous": "Previous",
+    "playNext": "Play next",
+    "cancel": "Cancel",
+    "replay": "Replay",
+    "playing": "Playing",
+    "startsIn": "Starts in {{seconds}}",
+    "loading": "Loading…",
+    "queueError": "Could not load the rest of the list"
+  },
   "transcriptLink": {
     "searching": "Looking for a transcript…",
     "available": "Transcript available",

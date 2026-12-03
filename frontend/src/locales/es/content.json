@@ -471,6 +471,20 @@
     "renderError": "Error al renderizar el contenido: {{message}}",
     "fatalError": "Error al mostrar el contenido: {{message}}"
   },
+  "watch": {
+    "close": "Cerrar",
+    "details": "Ver detalles",
+    "upNext": "A continuación",
+    "next": "Siguiente",
+    "previous": "Anterior",
+    "playNext": "Reproducir siguiente",
+    "cancel": "Cancelar",
+    "replay": "Repetir",
+    "playing": "Reproduciendo",
+    "startsIn": "Empieza en {{seconds}}",
+    "loading": "Cargando…",
+    "queueError": "No se pudo cargar el resto de la lista"
+  },
   "transcriptLink": {
     "searching": "Buscando transcripción…",
     "available": "Transcripción disponible",

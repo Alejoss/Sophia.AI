@@ -155,4 +155,41 @@ describe('ContentDisplay', () => {
     fireEvent.click(screen.getByText(/documento protegido/i));
     expect(openSpy).not.toHaveBeenCalled();
   });
+
+  it('opens the card content and keeps details on the magnifying glass', () => {
+    const onOpen = vi.fn();
+    const onOpenDetails = vi.fn();
+    const content = {
+      id: 20,
+      title: 'Análisis del discurso',
+      author: 'Ada',
+      content: {
+        id: 9,
+        media_type: 'VIDEO',
+        original_title: 'Análisis del discurso',
+        url: 'https://youtu.be/abcdefghijk',
+      },
+    };
+
+    render(
+      <AuthContext.Provider value={mockAuthValue}>
+        <MemoryRouter>
+          <ContentDisplay
+            content={content}
+            variant="card"
+            onOpen={onOpen}
+            onOpenDetails={onOpenDetails}
+          />
+        </MemoryRouter>
+      </AuthContext.Provider>,
+    );
+
+    fireEvent.click(screen.getByText('Análisis del discurso'));
+    expect(onOpen).toHaveBeenCalledTimes(1);
+    expect(onOpenDetails).not.toHaveBeenCalled();
+
+    fireEvent.click(screen.getByRole('button', { name: /ver detalles/i }));
+    expect(onOpenDetails).toHaveBeenCalledTimes(1);
+    expect(onOpen).toHaveBeenCalledTimes(1);
+  });
 });
