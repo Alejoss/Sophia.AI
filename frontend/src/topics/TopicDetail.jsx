@@ -27,7 +27,10 @@ import { resolveMediaUrl } from '../utils/fileUtils';
 import { useAuth } from '../context/AuthContext';
 import CommentSection from '../comments/CommentSection';
 import TopicHeader from './TopicHeader';
-import ContentDisplay from '../content/ContentDisplay';
+import ContentCard from '../content/watch/ContentCard';
+import InlineContentStage from '../content/watch/InlineContentStage';
+import { useWatchSession } from '../content/watch/useWatchSession';
+import { getContentId } from '../content/watch/contentItem';
 import VoteComponent from '../votes/VoteComponent';
 import ContentSuggestionModal from './ContentSuggestionModal';
 import TopicTimeline from './timeline/TopicTimeline';
@@ -369,6 +372,18 @@ const TopicDetail = () => {
     const [topicPurchaseId, setTopicPurchaseId] = useState(null);
     const [purchaseLoading, setPurchaseLoading] = useState(false);
     const [purchaseError, setPurchaseError] = useState(null);
+
+    const fetchWatchPage = useCallback(async (page, mediaType) => {
+        const data = await contentApi.getTopicContentByType(topicId, String(mediaType || 'VIDEO').toLowerCase(), {
+            page,
+            page_size: 24,
+        });
+        return {
+            items: data.contents || data.results || [],
+            totalPages: data.total_pages ?? 1,
+        };
+    }, [topicId]);
+    const watch = useWatchSession({ fetchPage: fetchWatchPage, locate: 'by-type' });
 
     const fetchContentByTypePage = useCallback(async (mediaType, page, pageSize) => {
         return contentApi.getTopicContentByType(topicId, mediaType, {
@@ -842,13 +857,12 @@ const TopicDetail = () => {
                 <Grid container spacing={3}>
                     {displayContents.map((content) => (
                         <Grid item xs={12} sm={6} md={4} key={content.id}>
-                            <ContentDisplay
-                                content={content}
-                                variant="card"
-                                showAuthor={true}
+                            <ContentCard
+                                item={content}
+                                watch={watch}
                                 showTitle={type !== 'image'}
                                 topicId={topicId}
-                                onClick={() => navigate(`/content/${content.id}/topic/${topicId}`)}
+                                onOpenDetails={() => navigate(`/content/${getContentId(content)}/topic/${topicId}`)}
                             />
                         </Grid>
                     ))}
@@ -991,6 +1005,10 @@ const TopicDetail = () => {
                         hasNextPage={imagePageInfo.hasNext}
                         onRequestNextPage={loadMoreImages}
                         isLoadingNextPage={imagePageInfo.loading}
+                    />
+                    <InlineContentStage
+                        watch={watch}
+                        onOpenDetails={(item) => navigate(`/content/${getContentId(item)}/topic/${topicId}`)}
                     />
 
                     {(Object.values(contentCounts).reduce((acc, n) => acc + (n || 0), 0) === 0) && (

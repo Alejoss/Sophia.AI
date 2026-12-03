@@ -21,6 +21,8 @@
     "@mui/x-date-pickers": "^7.28.0",
     "@react-oauth/google": "^0.12.2",
     "@sentry/react": "^8.0.0",
+    "@videojs/react": "^10.7.1",
+    "@videojs/youtube-video": "^10.7.1",
     "@wizardconnect/react": "^0.2.6",
     "axios": "^1.7.2",
     "cashscript": "^0.12.2",

@@ -1,21 +1,20 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import {
   Box,
   Typography,
   Grid,
-  Chip,
   Button,
-  Link } from
-'@mui/material';
+} from '@mui/material';
 import ArrowBackIcon from '@mui/icons-material/ArrowBack';
 import { useTranslation } from 'react-i18next';
 import contentApi from '../api/contentApi';
-import { resolveMediaUrl } from '../utils/fileUtils';
 import CommentSection from '../comments/CommentSection';
-import VoteComponent from '../votes/VoteComponent';
 import TopicHeader from './TopicHeader';
-import ContentDisplay from '../content/ContentDisplay';
+import ContentCard from '../content/watch/ContentCard';
+import InlineContentStage from '../content/watch/InlineContentStage';
+import { useWatchSession } from '../content/watch/useWatchSession';
+import { getContentId } from '../content/watch/contentItem';
 
 const TopicContentMediaType = () => {
   const { topicId, mediaType } = useParams();
@@ -54,78 +53,17 @@ const TopicContentMediaType = () => {
     fetchTopicAndContents();
   }, [topicId, mediaType, t]);
 
-  const renderContentPreview = (content) => {
-    if (!content.file_details) return null;
-
-    switch (mediaType) {
-      case 'image':
-        return (
-          <CardMedia
-            component="img"
-            sx={{
-              height: 200,
-              width: '100%',
-              objectFit: 'cover'
-            }}
-            image={resolveMediaUrl(content.file_details?.url) || `https://picsum.photos/800/600?random=${content.id}`}
-            alt={content.selected_profile?.title || t('media.imageAlt')} />);
-
-
-      case 'text':
-        return (
-          <CardContent>
-                        <Typography variant="body2" color="text.secondary" noWrap>
-                            {content.file_details?.text || t('media.previewUnavailable')}
-                        </Typography>
-                    </CardContent>);
-
-      case 'video':
-        return (
-          <Box sx={{ position: 'relative', height: 200 }}>
-                        <CardMedia
-              component="video"
-              sx={{
-                height: '100%',
-                width: '100%',
-                objectFit: 'cover'
-              }}
-              image={resolveMediaUrl(content.file_details?.url)} />
-            
-                        <Box
-              sx={{
-                position: 'absolute',
-                top: 0,
-                left: 0,
-                width: '100%',
-                height: '100%',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                bgcolor: 'rgba(0, 0, 0, 0.3)'
-              }}>
-              
-                            <Typography variant="body1" color="white">
-                                {t('media.clickToPlay')}
-                            </Typography>
-                        </Box>
-                    </Box>);
-
-      case 'audio':
-        return (
-          <Box sx={{ p: 2 }}>
-                        <audio
-              controls
-              style={{ width: '100%' }}>
-              
-                            <source src={resolveMediaUrl(content.file_details?.url)} type="audio/mpeg" />
-                            {t('media.audioUnsupported')}
-                        </audio>
-                    </Box>);
-
-      default:
-        return null;
-    }
-  };
+  const fetchWatchPage = useCallback(async (page) => {
+    const data = await contentApi.getTopicContentByType(topicId, mediaType, {
+      page,
+      page_size: 24,
+    });
+    return {
+      items: data.contents || data.results || [],
+      totalPages: data.total_pages ?? 1,
+    };
+  }, [topicId, mediaType]);
+  const watch = useWatchSession({ fetchPage: fetchWatchPage });
 
   if (loading) return <Typography>{t('media.loading')}</Typography>;
   if (error) return <Typography color="error">{error}</Typography>;
@@ -163,13 +101,14 @@ const TopicContentMediaType = () => {
                 <Grid container spacing={3}>
                     {contents.map((content) =>
           <Grid item xs={12} sm={6} md={4} key={content.id}>
-                            <ContentDisplay
-              content={content}
-              variant="card"
-              showAuthor={true}
+                            <ContentCard
+              item={content}
+              watch={watch}
+              showAuthor
               showTitle={mediaType !== 'image'}
               topicId={topicId}
-              onClick={() => navigate(`/content/${content.id}/topic/${topicId}`)} />
+              onOpenDetails={() => navigate(`/content/${getContentId(content)}/topic/${topicId}`)}
+            />
             
                         </Grid>
           )}
@@ -177,6 +116,10 @@ const TopicContentMediaType = () => {
             </Box>
 
             <CommentSection topicId={topicId} />
+            <InlineContentStage
+              watch={watch}
+              onOpenDetails={(item) => navigate(`/content/${getContentId(item)}/topic/${topicId}`)}
+            />
         </Box>);
 
 };

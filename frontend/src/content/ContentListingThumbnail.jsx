@@ -59,6 +59,7 @@ export function buildListingThumbnailSources({
   mediaType,
   title,
   resolveMediaUrl,
+  openImageInNewTab = true,
 }) {
   const sources = [];
 
@@ -75,10 +76,14 @@ export function buildListingThumbnailSources({
       sources.push({
         src: imageSrc,
         alt: title || contentT('listingThumbnail.image'),
-        onClick: (event) => {
-          event.stopPropagation();
-          window.open(imageSrc, '_blank');
-        },
+        ...(openImageInNewTab
+          ? {
+            onClick: (event) => {
+              event.stopPropagation();
+              window.open(imageSrc, '_blank');
+            },
+          }
+          : {}),
       });
     }
   }

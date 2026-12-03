@@ -19,7 +19,10 @@ import { useLocation, useNavigate } from "react-router-dom";
 import { resolveMediaUrl } from "../utils/fileUtils";
 import { returnPathFromLocation, withReturnPath } from "../utils/urlUtils";
 import { AuthContext } from "../context/AuthContext";
-import ContentDisplay from "./ContentDisplay";
+import ContentCard from "./watch/ContentCard";
+import InlineContentStage from "./watch/InlineContentStage";
+import { useWatchSession } from "./watch/useWatchSession";
+import { getContentId } from "./watch/contentItem";
 
 const DEFAULT_PAGE_SIZE = 12;
 
@@ -39,6 +42,20 @@ const LibraryUser = () => {
   const { authState } = useContext(AuthContext);
   const currentUser = authState.user;
   const isAuthenticated = authState.isAuthenticated;
+
+  const fetchWatchPage = useCallback(async (pageNumber) => {
+    const data = await contentApi.getUserContentWithDetails({
+      page: pageNumber,
+      page_size: 24,
+      media_type: mediaFilter,
+      search: searchDebounced,
+    });
+    return {
+      items: Array.isArray(data?.results) ? data.results : [],
+      totalPages: data?.total_pages ?? 1,
+    };
+  }, [mediaFilter, searchDebounced]);
+  const watch = useWatchSession({ fetchPage: fetchWatchPage });
 
   useEffect(() => {
     const t = setTimeout(() => {
@@ -377,14 +394,13 @@ const LibraryUser = () => {
               gridColumn={{ xs: "span 12", sm: "span 6", md: "span 4" }}
               key={contentProfile.id}
             >
-              <ContentDisplay
-                content={contentProfile}
-                variant="card"
-                showAuthor={true}
-                onClick={() =>
+              <ContentCard
+                item={contentProfile}
+                watch={watch}
+                onOpenDetails={() =>
                   navigate(
                     withReturnPath(
-                      `/content/${contentProfile.content.id}/library?context=library&id=${currentUser.id}`,
+                      `/content/${getContentId(contentProfile)}/library?context=library&id=${currentUser.id}`,
                       returnPathFromLocation(location),
                     )
                   )
@@ -418,6 +434,17 @@ const LibraryUser = () => {
             : t("pagination.rangeMore", { from, to })
         }
         sx={{ mt: 2, borderTop: 1, borderColor: "divider" }}
+      />
+      <InlineContentStage
+        watch={watch}
+        onOpenDetails={(item) =>
+          navigate(
+            withReturnPath(
+              `/content/${getContentId(item)}/library?context=library&id=${currentUser.id}`,
+              returnPathFromLocation(location),
+            )
+          )
+        }
       />
     </Box>
   );

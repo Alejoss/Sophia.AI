@@ -10,9 +10,12 @@ import {
 import ArrowBackIcon from '@mui/icons-material/ArrowBack';
 import { useTranslation } from 'react-i18next';
 import contentApi from '../api/contentApi';
-import ContentDisplay from './ContentDisplay';
 import { AuthContext } from '../context/AuthContext';
 import { returnPathFromLocation, withReturnPath } from '../utils/urlUtils';
+import ContentCard from './watch/ContentCard';
+import InlineContentStage from './watch/InlineContentStage';
+import { useWatchSession } from './watch/useWatchSession';
+import { getContentId } from './watch/contentItem';
 
 const DEFAULT_PAGE_SIZE = 24;
 
@@ -34,6 +37,19 @@ const Collection = () => {
     const [page, setPage] = useState(0);
     const [rowsPerPage, setRowsPerPage] = useState(DEFAULT_PAGE_SIZE);
     const [totalCount, setTotalCount] = useState(0);
+
+    const fetchWatchPage = useCallback(async (page) => {
+        const contentData = await contentApi.getCollectionContent(collectionId, {
+            page,
+            page_size: 24,
+        });
+        const results = Array.isArray(contentData?.results) ? contentData.results : [];
+        return {
+            items: results,
+            totalPages: contentData?.total_pages ?? 1,
+        };
+    }, [collectionId]);
+    const watch = useWatchSession({ fetchPage: fetchWatchPage });
 
     useEffect(() => {
         const fetchCollectionMeta = async () => {
@@ -183,14 +199,13 @@ const Collection = () => {
                         gridColumn={{ xs: 'span 12', sm: 'span 6', md: 'span 4' }}
                         key={contentProfile.id}
                     >
-                        <ContentDisplay
-                            content={contentProfile}
-                            variant="card"
-                            showAuthor={true}
-                            onClick={() =>
+                        <ContentCard
+                            item={contentProfile}
+                            watch={watch}
+                            onOpenDetails={() =>
                                 navigate(
                                     withReturnPath(
-                                        `/content/${contentProfile.content.id}/library?context=library&id=${contentProfile.user}`,
+                                        `/content/${getContentId(contentProfile)}/library?context=library&id=${contentProfile.user}`,
                                         returnPathFromLocation(location),
                                     ),
                                 )
@@ -219,6 +234,17 @@ const Collection = () => {
                     sx={{ mt: 2 }}
                 />
             )}
+            <InlineContentStage
+                watch={watch}
+                onOpenDetails={(item) =>
+                    navigate(
+                        withReturnPath(
+                            `/content/${getContentId(item)}/library?context=library&id=${item.user}`,
+                            returnPathFromLocation(location),
+                        ),
+                    )
+                }
+            />
         </Box>
     );
 };
