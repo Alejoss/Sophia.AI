@@ -35,7 +35,7 @@ import BookClubMeetings from './bookClubs/BookClubMeetings.jsx';
 import CourseAulaLayout from './courses/aula/CourseAulaLayout.jsx';
 import CourseAulaOverview from './courses/aula/CourseAulaOverview.jsx';
 import CourseAulaMissions from './courses/aula/CourseAulaMissions.jsx';
-import CourseAulaForum from './courses/aula/CourseAulaForum.jsx';
+import CourseAulaForum, { CourseAulaForumQuestion } from './courses/aula/CourseAulaForum.jsx';
 import CourseAulaCommunity from './courses/aula/CourseAulaCommunity.jsx';
 import CourseAulaInvestigation from './courses/aula/CourseAulaInvestigation.jsx';
 import CourseAulaMeetings from './courses/aula/CourseAulaMeetings.jsx';
@@ -219,6 +219,7 @@ const AppContent = () => {
             <Route index element={<CourseAulaOverview />} />
             <Route path="misiones" element={<CourseAulaMissions />} />
             <Route path="foro" element={<CourseAulaForum />} />
+            <Route path="foro/:questionId" element={<CourseAulaForumQuestion />} />
             <Route path="comunidad" element={<CourseAulaCommunity />} />
             <Route path="investigacion" element={<CourseAulaInvestigation />} />
             <Route path="reuniones" element={<CourseAulaMeetings />} />

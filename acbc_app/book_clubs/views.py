@@ -13,6 +13,13 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from book_clubs.emailing import send_book_club_invite_email
+from book_clubs.forum import (
+    _sync_question_schedules,
+    create_question_response,
+    list_questions_response,
+    question_detail_data,
+    update_question_response,
+)
 from book_clubs.guest_tokens import dump_guest_token, load_guest_token
 from book_clubs.models import (
     BookClub,
@@ -24,10 +31,8 @@ from book_clubs.models import (
     DiscussionQuestionStatus,
 )
 from book_clubs.permissions import (
-    user_can_answer_question,
     user_can_see_answers,
     user_can_view_question,
-    user_has_answered,
 )
 from book_clubs.serializers import (
     BookClubCreateUpdateSerializer,
@@ -39,7 +44,6 @@ from book_clubs.serializers import (
     BookClubMemberPublicSerializer,
     BookClubMembershipSerializer,
     DiscussionQuestionSerializer,
-    DiscussionQuestionWriteSerializer,
 )
 from comments.models import Comment
 from knowledge_paths.services.node_user_activity_service import get_knowledge_path_progress
@@ -74,18 +78,6 @@ def _resolve_guest_payload(request, slug):
         return 'expired', token
     except signing.BadSignature:
         return 'invalid', token
-
-
-def _sync_question_schedules(queryset):
-    """Persist auto open/close transitions for questions with schedule fields."""
-    now = timezone.now()
-    to_update = []
-    for question in queryset:
-        if question.apply_schedule(now=now):
-            to_update.append(question)
-    if to_update:
-        DiscussionQuestion.objects.bulk_update(to_update, ['status', 'updated_at'])
-    return queryset
 
 
 def _build_club_pulse(club, open_questions, member_ids):
@@ -910,21 +902,10 @@ class DiscussionQuestionListCreateView(APIView):
                 status=status.HTTP_401_UNAUTHORIZED,
             )
 
-        qs = list(
-            DiscussionQuestion.objects.filter(book_club=club)
-            .select_related('node', 'event')
-            .order_by('order', 'created_at')
-        )
-        _sync_question_schedules(qs)
-        qs = list(
-            DiscussionQuestion.objects.filter(book_club=club)
-            .select_related('node', 'event')
-            .order_by('order', 'created_at')
-        )
-        if not can_manage:
-            qs = [q for q in qs if q.status != DiscussionQuestionStatus.DRAFT]
-        return Response(
-            DiscussionQuestionSerializer(qs, many=True, context={'request': request}).data
+        return list_questions_response(
+            request,
+            book_club=club,
+            can_manage=can_manage,
         )
 
     def post(self, request, slug):
@@ -933,15 +914,7 @@ class DiscussionQuestionListCreateView(APIView):
         club = _get_club(slug)
         if not club.user_can_manage(request.user):
             return Response({'detail': 'Forbidden.'}, status=status.HTTP_403_FORBIDDEN)
-        serializer = DiscussionQuestionWriteSerializer(
-            data=request.data, context={'request': request, 'book_club': club}
-        )
-        serializer.is_valid(raise_exception=True)
-        question = serializer.save()
-        return Response(
-            DiscussionQuestionSerializer(question, context={'request': request}).data,
-            status=status.HTTP_201_CREATED,
-        )
+        return create_question_response(request, book_club=club)
 
 
 class DiscussionQuestionDetailView(APIView):
@@ -950,7 +923,7 @@ class DiscussionQuestionDetailView(APIView):
     def get_object(self, slug, pk):
         club = _get_club(slug)
         question = get_object_or_404(
-            DiscussionQuestion.objects.select_related('node', 'event', 'book_club'),
+            DiscussionQuestion.objects.select_related('node', 'event', 'book_club', 'course'),
             pk=pk,
             book_club=club,
         )
@@ -985,14 +958,12 @@ class DiscussionQuestionDetailView(APIView):
         if user and not user_can_view_question(question, user) and not is_guest and not can_manage:
             return Response({'detail': 'Not found.'}, status=status.HTTP_404_NOT_FOUND)
 
-        data = DiscussionQuestionSerializer(question, context={'request': request}).data
-        data['can_answer'] = bool(
-            is_member and question.status == DiscussionQuestionStatus.OPEN
-        )
-        data['can_manage'] = bool(user and club.user_can_manage(user))
-        data['has_answered'] = user_has_answered(question, user) if user else False
-        data['can_see_answers'] = user_can_see_answers(question, user) if user else False
-        return Response(data)
+        return Response(question_detail_data(
+            request,
+            question,
+            can_manage=bool(user and club.user_can_manage(user)),
+            user=user,
+        ))
 
     def patch(self, request, slug, pk):
         if not request.user.is_authenticated:
@@ -1000,17 +971,7 @@ class DiscussionQuestionDetailView(APIView):
         club, question = self.get_object(slug, pk)
         if not club.user_can_manage(request.user):
             return Response({'detail': 'Forbidden.'}, status=status.HTTP_403_FORBIDDEN)
-        serializer = DiscussionQuestionWriteSerializer(
-            question,
-            data=request.data,
-            partial=True,
-            context={'request': request, 'book_club': club},
-        )
-        serializer.is_valid(raise_exception=True)
-        question = serializer.save()
-        return Response(
-            DiscussionQuestionSerializer(question, context={'request': request}).data
-        )
+        return update_question_response(request, question, book_club=club)
 
     def delete(self, request, slug, pk):
         if not request.user.is_authenticated:

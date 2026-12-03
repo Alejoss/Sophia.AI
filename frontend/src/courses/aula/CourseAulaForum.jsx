@@ -1,15 +1,61 @@
-import React from 'react';
-import { Box, Typography } from '@mui/material';
-import { useTranslation } from 'react-i18next';
+import React, { useCallback } from 'react';
+import { useParams } from 'react-router-dom';
+import courseAulaApi from '../../api/courseAulaApi';
+import { GuidedForumList, GuidedForumQuestion } from '../../forum/GuidedForum';
+import { useCourseAula } from './CourseAulaLayout';
 
-const CourseAulaForum = () => {
-  const { t } = useTranslation('courses');
+export const CourseAulaForum = () => {
+  const { code, hub, reload } = useCourseAula();
+
+  const loadQuestions = useCallback(
+    () => courseAulaApi.listDiscussionQuestions(code),
+    [code],
+  );
+
+  const createQuestion = useCallback(
+    (body, { order, node }) => courseAulaApi.createDiscussionQuestion(code, {
+      body,
+      status: 'open',
+      order,
+      node,
+    }),
+    [code],
+  );
+
   return (
-    <Box>
-      <Typography variant="h5" sx={{ fontWeight: 700, mb: 1 }}>{t('aula.forumTitle')}</Typography>
-      <Typography sx={{ color: 'rgba(255,255,255,0.65)', mb: 3 }}>{t('aula.forumIntro')}</Typography>
-      <Typography sx={{ color: 'rgba(255,255,255,0.55)' }}>{t('aula.forumEmpty')}</Typography>
-    </Box>
+    <GuidedForumList
+      canManage={Boolean(hub?.is_staff)}
+      loadQuestions={loadQuestions}
+      createQuestion={createQuestion}
+      questionPath={(question) => `/cursos/${code}/aula/foro/${question.id}`}
+      nextNodeId={hub?.next_mission?.node_id}
+      reloadParent={reload}
+    />
+  );
+};
+
+export const CourseAulaForumQuestion = () => {
+  const { questionId } = useParams();
+  const { code, canParticipate } = useCourseAula();
+
+  const loadQuestion = useCallback(
+    () => courseAulaApi.getDiscussionQuestion(code, questionId),
+    [code, questionId],
+  );
+
+  const updateQuestion = useCallback(
+    (status) => courseAulaApi.updateDiscussionQuestion(code, questionId, { status }),
+    [code, questionId],
+  );
+
+  return (
+    <GuidedForumQuestion
+      questionId={questionId}
+      canParticipate={canParticipate}
+      loadQuestion={loadQuestion}
+      updateQuestion={updateQuestion}
+      listPath={`/cursos/${code}/aula/foro`}
+    />
   );
 };
 

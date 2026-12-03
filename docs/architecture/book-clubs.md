@@ -67,13 +67,15 @@ Calendario colectivo del club: una fila por `(book_club, node)` con `opens_at`.
 
 ### `DiscussionQuestion`
 
-Pregunta del foro (no es un `Quiz`).
+Pregunta del foro (no es un `Quiz`). El aula de un curso usa este mismo modelo y el mismo componente de frontend (`frontend/src/forum/GuidedForum.jsx`).
 
-- Ligada a `book_club`, opcionalmente a `node` (misión) y/o `event` (directo)
+- Ligada a un `book_club` o a un `course` (exactamente uno), y opcionalmente a `node` (misión) y/o `event` (directo)
 - `status`: `draft` \| `open` \| `closed`
 - `opens_at` / `closes_at` — auto transición draft→open→closed
 - Respuestas: `Comment` con GFK → `DiscussionQuestion`  
   Endpoint tipado: `/api/comments/discussion-question/<id>/`
+
+El foro del curso vive en `/cursos/{code}/aula/foro`. Staff abre una pregunta desde el mismo cuadro «Iniciar una conversación». No hay acceso de invitado por correo: entra quien está inscrito, y el staff puede previsualizar. Endpoints: `GET/POST /api/payments/courses/{code}/discussion-questions/` y `GET/PATCH/DELETE …/{id}/`.
 
 El foro aplica **post-to-see**:
 
@@ -231,6 +233,7 @@ el staff siempre puede verla. Editar/eliminar la respuesta propia usa
 | Área | Archivos |
 |------|----------|
 | Layout / nav hub | `BookClubLayout.jsx` |
+| Foro compartido con cursos | `frontend/src/forum/GuidedForum.jsx` |
 | Tabs | `BookClubOverview`, `BookClubMissions`, `DiscussionQuestions*`, `BookClubCommunity`, `BookClubInvestigation`, `BookClubMeetings`, `BookClubIntroduction` |
 | Retorno al club desde Knowledge Path | `BookClubReturnLink.jsx` (visible solo con `?club=` + membresía) |
 | API client | `frontend/src/api/bookClubsApi.js` |

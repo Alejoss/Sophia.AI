@@ -432,6 +432,7 @@ class DiscussionQuestionSerializer(serializers.ModelSerializer):
         fields = [
             'id',
             'book_club',
+            'course',
             'node',
             'node_title',
             'node_order',
@@ -454,6 +455,7 @@ class DiscussionQuestionSerializer(serializers.ModelSerializer):
         read_only_fields = [
             'id',
             'book_club',
+            'course',
             'created_by',
             'created_at',
             'updated_at',
@@ -525,17 +527,23 @@ class DiscussionQuestionWriteSerializer(serializers.ModelSerializer):
             'closes_at': {'required': False, 'allow_null': True},
         }
 
+    def _forum_host(self):
+        instance = getattr(self, 'instance', None)
+        if instance is not None and getattr(instance, 'pk', None):
+            return instance.book_club or instance.course
+        return self.context.get('book_club') or self.context.get('course')
+
     def validate_node(self, value):
         if value is None:
             return value
-        club = self.context['book_club']
-        if not club.knowledge_path_id:
+        host = self._forum_host()
+        if host is None or not host.knowledge_path_id:
             raise serializers.ValidationError(
-                'This club has no knowledge path yet.'
+                'This forum has no knowledge path yet.'
             )
-        if value.knowledge_path_id != club.knowledge_path_id:
+        if value.knowledge_path_id != host.knowledge_path_id:
             raise serializers.ValidationError(
-                'Node must belong to this club\'s knowledge path.'
+                'Node must belong to this forum\'s knowledge path.'
             )
         return value
 
@@ -546,9 +554,15 @@ class DiscussionQuestionWriteSerializer(serializers.ModelSerializer):
 
     def create(self, validated_data):
         request = self.context['request']
-        club = self.context['book_club']
+        club = self.context.get('book_club')
+        course = self.context.get('course')
+        if bool(club) == bool(course):
+            raise serializers.ValidationError(
+                'A question belongs to one reading club or one course.'
+            )
         return DiscussionQuestion.objects.create(
             book_club=club,
+            course=course,
             created_by=request.user,
             **validated_data,
         )

@@ -189,13 +189,24 @@ class BookClubEvent(models.Model):
 class DiscussionQuestion(models.Model):
     """
     Guided forum prompt after a mission (Node) or live session.
-    Answers are Comment threads; members only see others' answers after
+    A question belongs to one reading club or one course. Both hosts share
+    this model, the answer rules, and the forum UI.
+    Answers are Comment threads; participants only see others' answers after
     posting their own (staff can always see).
     """
     book_club = models.ForeignKey(
         BookClub,
         on_delete=models.CASCADE,
         related_name='discussion_questions',
+        null=True,
+        blank=True,
+    )
+    course = models.ForeignKey(
+        'payments.Course',
+        on_delete=models.CASCADE,
+        related_name='discussion_questions',
+        null=True,
+        blank=True,
     )
     node = models.ForeignKey(
         'knowledge_paths.Node',
@@ -233,8 +244,18 @@ class DiscussionQuestion(models.Model):
 
     class Meta:
         ordering = ['order', 'created_at']
+        constraints = [
+            models.CheckConstraint(
+                check=(
+                    models.Q(book_club__isnull=False, course__isnull=True)
+                    | models.Q(book_club__isnull=True, course__isnull=False)
+                ),
+                name='discussion_question_one_forum',
+            ),
+        ]
         indexes = [
             models.Index(fields=['book_club', 'status']),
+            models.Index(fields=['course', 'status']),
             models.Index(fields=['opens_at']),
         ]
 
