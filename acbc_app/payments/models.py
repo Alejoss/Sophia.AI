@@ -261,10 +261,16 @@ class Course(models.Model):
             return False
         return self.purchases.filter(user=user, payment_status='PAID').exists()
 
+    def user_can_manage(self, user):
+        """Classroom management is staff-only, the same rule as a reading club."""
+        if not user or not getattr(user, 'is_authenticated', False):
+            return False
+        return bool(user.is_staff or user.is_superuser)
+
     def user_can_enter(self, user):
         if not user or not getattr(user, 'is_authenticated', False):
             return False
-        if user.is_staff or user.is_superuser:
+        if self.user_can_manage(user):
             return True
         return self.user_is_enrolled(user)
 

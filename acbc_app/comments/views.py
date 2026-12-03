@@ -807,7 +807,7 @@ def _discussion_question_access_denied(request, parent_comment, *, writing=False
         return None
 
     question = (
-        DiscussionQuestion.objects.select_related('book_club')
+        DiscussionQuestion.objects.select_related('book_club', 'course')
         .filter(pk=parent_comment.object_id)
         .first()
     )
@@ -1002,7 +1002,7 @@ class DiscussionQuestionCommentsView(APIView):
         from book_clubs.permissions import user_can_view_question, user_can_answer_question
 
         question = get_object_or_404(
-            DiscussionQuestion.objects.select_related('book_club', 'node'),
+            DiscussionQuestion.objects.select_related('book_club', 'course', 'node'),
             pk=pk,
         )
         if question.apply_schedule():

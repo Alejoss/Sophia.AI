@@ -10,6 +10,13 @@ from rest_framework.response import Response
 from rest_framework import status
 from rest_framework.views import APIView
 
+from book_clubs.forum import (
+    create_question_response,
+    list_questions_response,
+    question_detail_data,
+    update_question_response,
+)
+from book_clubs.models import DiscussionQuestion, DiscussionQuestionStatus
 from content.utils import build_media_url
 from knowledge_paths.services.node_user_activity_service import get_knowledge_path_progress
 from knowledge_paths.services.optional_content import serialize_path_optional_missions
@@ -215,3 +222,81 @@ class CourseAulaMembersView(APIView):
                 'missions_total': total_missions,
             })
         return Response(members)
+
+
+def _question_or_404(course, pk):
+    question = get_object_or_404(
+        DiscussionQuestion.objects.select_related('node', 'event', 'book_club', 'course'),
+        pk=pk,
+        course=course,
+    )
+    if question.apply_schedule():
+        question.save(update_fields=['status', 'updated_at'])
+    return question
+
+
+class CourseDiscussionQuestionListCreateView(APIView):
+    """Same forum as a reading club, scoped to this course."""
+
+    permission_classes = [IsAuthenticated]
+
+    def get(self, request, course_code):
+        course = _course_or_404(course_code)
+        denied = _require_entry(course, request.user)
+        if denied:
+            return denied
+        return list_questions_response(
+            request,
+            course=course,
+            can_manage=course.user_can_manage(request.user),
+        )
+
+    def post(self, request, course_code):
+        course = _course_or_404(course_code)
+        denied = _require_entry(course, request.user)
+        if denied:
+            return denied
+        if not course.user_can_manage(request.user):
+            return Response({'detail': 'Forbidden.'}, status=status.HTTP_403_FORBIDDEN)
+        return create_question_response(request, course=course)
+
+
+class CourseDiscussionQuestionDetailView(APIView):
+    permission_classes = [IsAuthenticated]
+
+    def get(self, request, course_code, pk):
+        course = _course_or_404(course_code)
+        denied = _require_entry(course, request.user)
+        if denied:
+            return denied
+        question = _question_or_404(course, pk)
+        can_manage = course.user_can_manage(request.user)
+        if question.status == DiscussionQuestionStatus.DRAFT and not can_manage:
+            return Response({'detail': 'Not found.'}, status=status.HTTP_404_NOT_FOUND)
+        return Response(question_detail_data(
+            request,
+            question,
+            can_manage=can_manage,
+            user=request.user,
+        ))
+
+    def patch(self, request, course_code, pk):
+        course = _course_or_404(course_code)
+        denied = _require_entry(course, request.user)
+        if denied:
+            return denied
+        if not course.user_can_manage(request.user):
+            return Response({'detail': 'Forbidden.'}, status=status.HTTP_403_FORBIDDEN)
+        question = _question_or_404(course, pk)
+        return update_question_response(request, question, course=course)
+
+    def delete(self, request, course_code, pk):
+        course = _course_or_404(course_code)
+        denied = _require_entry(course, request.user)
+        if denied:
+            return denied
+        if not course.user_can_manage(request.user):
+            return Response({'detail': 'Forbidden.'}, status=status.HTTP_403_FORBIDDEN)
+        question = _question_or_404(course, pk)
+        question.delete()
+        return Response(status=status.HTTP_204_NO_CONTENT)
