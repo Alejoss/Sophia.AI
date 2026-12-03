@@ -11,6 +11,7 @@ from comments.models import Comment
 from events.models import Event
 from knowledge_paths.models import KnowledgePath, Node, NodeOptionalContent
 from payments.models import Course, CourseEvent, CoursePurchase, CourseStatus
+from profiles.models import UserNodeCompletion
 from votes.models import Vote, VoteCount
 
 
@@ -180,6 +181,97 @@ class CourseAulaAPITests(APITestCase):
         self.assertEqual(missions[1]['vote_count'], 0)
         self.assertEqual(missions[1]['comment_count'], 0)
         self.assertFalse(missions[0]['reviewed'])
+
+    def test_community_marks_each_completed_mission(self):
+        self.course.starts_at = timezone.now() - timedelta(hours=1)
+        self.course.save(update_fields=['starts_at'])
+        first = Node.objects.get(knowledge_path=self.path)
+        second = Node.objects.create(
+            knowledge_path=self.path,
+            title='Segunda misión',
+            media_type='TEXT',
+            order=2,
+        )
+        other_path = KnowledgePath.objects.create(
+            title='Otro camino',
+            author=self.staff,
+            is_visible=True,
+            reference_price=0,
+        )
+        other_node = Node.objects.create(
+            knowledge_path=other_path,
+            title='No cuenta',
+            media_type='TEXT',
+            order=1,
+        )
+        partial = User.objects.create_user(username='parcial')
+        finished = User.objects.create_user(username='completo')
+        untouched = User.objects.create_user(username='nuevo')
+        pending = User.objects.create_user(username='pendiente')
+        self._enroll(partial)
+        self._enroll(finished)
+        self._enroll(untouched)
+        CoursePurchase.objects.create(
+            user=pending,
+            course=self.course,
+            price_amount=self.course.price_usd,
+            payment_status='PENDING',
+        )
+        CoursePurchase.objects.create(
+            user=None,
+            course=self.course,
+            price_amount=self.course.price_usd,
+            payment_status='PAID',
+            receipt_email='guest@example.com',
+        )
+        UserNodeCompletion.objects.create(
+            user=partial,
+            knowledge_path=self.path,
+            node=first,
+            is_completed=True,
+        )
+        UserNodeCompletion.objects.create(
+            user=partial,
+            knowledge_path=self.path,
+            node=second,
+            is_completed=False,
+        )
+        UserNodeCompletion.objects.create(
+            user=partial,
+            knowledge_path=other_path,
+            node=other_node,
+            is_completed=True,
+        )
+        for node in (first, second):
+            UserNodeCompletion.objects.create(
+                user=finished,
+                knowledge_path=self.path,
+                node=node,
+                is_completed=True,
+            )
+
+        self.client.force_authenticate(user=self.staff)
+        response = self.client.get(
+            reverse('course-aula-members', kwargs={'course_code': self.course.code})
+        )
+        self.assertEqual(response.status_code, status.HTTP_200_OK, response.data)
+        by_name = {row['username']: row for row in response.data}
+        self.assertEqual(set(by_name), {'parcial', 'completo', 'nuevo'})
+        self.assertEqual(by_name['parcial']['missions_completed'], 1)
+        self.assertEqual(by_name['parcial']['missions_total'], 2)
+        self.assertEqual(by_name['completo']['missions_completed'], 2)
+        self.assertEqual(by_name['completo']['missions_total'], 2)
+        self.assertEqual(by_name['nuevo']['missions_completed'], 0)
+        self.assertEqual(by_name['nuevo']['missions_total'], 2)
+
+        self.course.knowledge_path = None
+        self.course.save(update_fields=['knowledge_path'])
+        without_path = self.client.get(
+            reverse('course-aula-members', kwargs={'course_code': self.course.code})
+        )
+        self.assertEqual(without_path.status_code, status.HTTP_200_OK, without_path.data)
+        self.assertTrue(all(row['missions_total'] == 0 for row in without_path.data))
+        self.assertTrue(all(row['missions_completed'] == 0 for row in without_path.data))
 
     def test_classroom_uses_the_linked_event_description_when_the_course_has_none(self):
         self.course.starts_at = timezone.now() - timedelta(hours=1)
