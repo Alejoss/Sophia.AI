@@ -360,6 +360,7 @@
     "viewPath": "View the full path",
     "optionalTitle": "Optional missions",
     "optionalIntro": "The optional content of each mission, with its votes and comments.",
+    "optionalCommentHint": "To comment, mark the content as reviewed.",
     "optionalEmpty": "This course has no optional missions yet.",
     "optionalFromMission": "From mission {{order}}. {{title}}",
     "forumTitle": "Forum",

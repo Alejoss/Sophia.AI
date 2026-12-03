@@ -94,6 +94,7 @@ describe('CourseAulaMissions optional missions', () => {
     renderMissions();
 
     expect(screen.getByRole('heading', { name: 'Misiones opcionales' })).toBeInTheDocument();
+    expect(screen.getByText('Para comentar, marca el contenido como revisado.')).toBeInTheDocument();
     expect(screen.getByText('De la misión 1. Nodos y minería')).toBeInTheDocument();
 
     const external = screen.getByRole('link', { name: 'El libro blanco' });

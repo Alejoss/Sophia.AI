@@ -85,6 +85,9 @@ const CourseAulaOptionalMissions = ({
       <Box>
         <Typography variant="h5" sx={{ fontWeight: 700, mb: 1 }}>{t('aula.optionalTitle')}</Typography>
         <Typography sx={{ color: 'rgba(255,255,255,0.65)' }}>{t('aula.optionalIntro')}</Typography>
+        <Typography variant="body2" sx={{ color: 'rgba(255,255,255,0.5)', mt: 0.5 }}>
+          {t('aula.optionalCommentHint')}
+        </Typography>
       </Box>
       {error && <Alert severity="error">{error}</Alert>}
       {groups.length === 0 ? (
