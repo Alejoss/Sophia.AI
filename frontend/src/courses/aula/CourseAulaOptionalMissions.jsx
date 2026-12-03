@@ -13,7 +13,7 @@ import { useTranslation } from 'react-i18next';
 import knowledgePathsApi from '../../api/knowledgePathsApi';
 import CommentSection from '../../comments/CommentSection';
 import VoteComponent from '../../votes/VoteComponent';
-import { CLUB_ACCENT } from '../../bookClubs/clubTheme';
+import { CLUB_ACCENT, CLUB_NESTED_FIELDS_SX } from '../../bookClubs/clubTheme';
 import { returnPathFromLocation, withReturnPath } from '../../utils/urlUtils';
 
 const groupByMission = (items) => {
@@ -85,6 +85,9 @@ const CourseAulaOptionalMissions = ({
       <Box>
         <Typography variant="h5" sx={{ fontWeight: 700, mb: 1 }}>{t('aula.optionalTitle')}</Typography>
         <Typography sx={{ color: 'rgba(255,255,255,0.65)' }}>{t('aula.optionalIntro')}</Typography>
+        <Typography variant="body2" sx={{ color: 'rgba(255,255,255,0.5)', mt: 0.5 }}>
+          {t('aula.optionalCommentHint')}
+        </Typography>
       </Box>
       {error && <Alert severity="error">{error}</Alert>}
       {groups.length === 0 ? (
@@ -101,27 +104,50 @@ const CourseAulaOptionalMissions = ({
             return (
               <Box
                 key={row.id}
-                sx={{ p: 2, border: '1px solid rgba(255,255,255,0.1)', borderRadius: 1 }}
+                sx={{
+                  p: 2,
+                  border: '1px solid rgba(255,255,255,0.1)',
+                  borderRadius: 1,
+                  ...CLUB_NESTED_FIELDS_SX,
+                }}
               >
                 <Stack
-                  direction={{ xs: 'column', sm: 'row' }}
+                  direction="row"
                   spacing={1}
-                  alignItems={{ sm: 'center' }}
+                  alignItems="center"
                   justifyContent="space-between"
+                  flexWrap="wrap"
+                  useFlexGap
                 >
-                  {external ? (
-                    <Link href={href} target="_blank" rel="noopener noreferrer" sx={{ color: '#fff', fontWeight: 650 }}>
-                      {row.title}
-                    </Link>
-                  ) : (
-                    <Link
-                      component={RouterLink}
-                      to={course ? `${href}${href.includes('?') ? '&' : '?'}course=${encodeURIComponent(course)}` : href}
-                      sx={{ color: '#fff', fontWeight: 650 }}
-                    >
-                      {row.title}
-                    </Link>
-                  )}
+                  <Stack
+                    direction="row"
+                    spacing={0.5}
+                    alignItems="center"
+                    sx={{ minWidth: 0, flex: 1 }}
+                  >
+                    {external ? (
+                      <Link href={href} target="_blank" rel="noopener noreferrer" sx={{ color: '#fff', fontWeight: 650, minWidth: 0 }}>
+                        {row.title}
+                      </Link>
+                    ) : (
+                      <Link
+                        component={RouterLink}
+                        to={course ? `${href}${href.includes('?') ? '&' : '?'}course=${encodeURIComponent(course)}` : href}
+                        sx={{ color: '#fff', fontWeight: 650, minWidth: 0 }}
+                      >
+                        {row.title}
+                      </Link>
+                    )}
+                    <Box sx={{ flexShrink: 0 }}>
+                      <VoteComponent
+                        compact
+                        type="optional_content"
+                        ids={{ itemId: row.id, course }}
+                        initialVoteCount={Number(row.vote_count) || 0}
+                        initialUserVote={Number(row.user_vote) || 0}
+                      />
+                    </Box>
+                  </Stack>
                   <FormControlLabel
                     control={(
                       <Checkbox
@@ -132,19 +158,14 @@ const CourseAulaOptionalMissions = ({
                       />
                     )}
                     label={tPaths('optionalContent.reviewed')}
-                    sx={{ color: 'rgba(255,255,255,0.85)', mr: 0 }}
+                    sx={{ color: 'rgba(255,255,255,0.85)', mr: 0, flexShrink: 0 }}
                   />
                 </Stack>
-                <VoteComponent
-                  type="optional_content"
-                  ids={{ itemId: row.id, course }}
-                  initialVoteCount={Number(row.vote_count) || 0}
-                  initialUserVote={Number(row.user_vote) || 0}
-                />
                 <CommentSection
                   optionalContentId={row.id}
                   course={course}
                   dense
+                  suppressEmptyState
                   hideForm={!row.reviewed}
                   hideFormNotice={tPaths('optionalContent.reviewBeforeComment')}
                 />
