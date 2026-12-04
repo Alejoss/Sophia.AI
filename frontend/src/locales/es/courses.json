@@ -208,6 +208,7 @@
       "general": "General",
       "connections": "Conexiones",
       "meetings": "Reuniones",
+      "forum": "Foro",
       "viewPublic": "Ver curso",
       "loadError": "No se pudo cargar el curso."
     },
@@ -295,6 +296,16 @@
       "linked": "Reunión vinculada.",
       "unlinked": "Reunión desvinculada.",
       "confirmUnlink": "¿Desvincular esta reunión del curso?"
+    },
+    "forum": {
+      "title": "Preguntas del foro",
+      "intro": "Define quién puede entrar a cada pregunta: todos los estudiantes, quienes completaron las primeras misiones del camino (en orden), o quienes completaron todas las misiones que hay ahora. Quien entra sigue publicando su respuesta para ver las demás.",
+      "list": "Preguntas del curso ({{count}})",
+      "empty": "Todavía no hay preguntas.",
+      "noPath": "Vincula un camino en Conexiones si quieres exigir misiones. Sin camino, una pregunta con ese requisito queda cerrada para los estudiantes.",
+      "pathCount": "El camino tiene {{count}} misiones.",
+      "viewInForum": "Ver en el foro",
+      "loadError": "No se pudieron cargar las preguntas del foro."
     },
     "errors": {
       "load": "No se pudieron cargar los cursos.",

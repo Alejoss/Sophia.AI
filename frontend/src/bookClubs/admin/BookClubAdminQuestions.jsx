@@ -32,6 +32,8 @@ const emptyForm = {
   opens_at: '',
   closes_at: '',
   order: '',
+  node_access: 'everyone',
+  required_nodes: '5',
 };
 
 const BookClubAdminQuestions = () => {
@@ -90,6 +92,8 @@ const BookClubAdminQuestions = () => {
       opens_at: toDatetimeLocal(q.opens_at),
       closes_at: toDatetimeLocal(q.closes_at),
       order: q.order != null ? String(q.order) : '',
+      node_access: q.node_access || 'everyone',
+      required_nodes: q.required_completed_nodes != null ? String(q.required_completed_nodes) : '5',
     });
     setSuccess(null);
     setError(null);
@@ -104,11 +108,20 @@ const BookClubAdminQuestions = () => {
     if (!form.body.trim()) {
       throw new Error(t('questionAdmin.bodyRequired'));
     }
+    let requiredCount = null;
+    if (form.node_access === 'first_n') {
+      requiredCount = Number(form.required_nodes);
+      if (!Number.isInteger(requiredCount) || requiredCount < 1) {
+        throw new Error(t('questionAdmin.accessCountInvalid'));
+      }
+    }
     const payload = {
       body: form.body.trim(),
       status: form.status,
       node: form.node === '' ? null : Number(form.node),
       event: form.event === '' ? null : Number(form.event),
+      node_access: form.node_access || 'everyone',
+      required_completed_nodes: requiredCount,
     };
     if (form.order !== '') {
       payload.order = Number(form.order);
@@ -260,6 +273,35 @@ const BookClubAdminQuestions = () => {
           />
         </Stack>
         <FormControl fullWidth>
+          <InputLabel id="q-access">{t('questionAdmin.accessLabel')}</InputLabel>
+          <Select
+            labelId="q-access"
+            label={t('questionAdmin.accessLabel')}
+            value={form.node_access}
+            onChange={setField('node_access')}
+          >
+            <MenuItem value="everyone">{t('questionAdmin.accessEveryone')}</MenuItem>
+            <MenuItem value="first_n">{t('questionAdmin.accessFirst')}</MenuItem>
+            <MenuItem value="all">{t('questionAdmin.accessAll')}</MenuItem>
+          </Select>
+        </FormControl>
+        {form.node_access === 'first_n' && (
+          <TextField
+            label={t('questionAdmin.accessCount')}
+            type="number"
+            fullWidth
+            value={form.required_nodes}
+            onChange={setField('required_nodes')}
+            helperText={t('questionAdmin.accessCountHelp')}
+            inputProps={{ min: 1, step: 1 }}
+          />
+        )}
+        {form.node_access === 'all' && (
+          <Typography variant="body2" color="text.secondary">
+            {t('questionAdmin.accessAllHelp')}
+          </Typography>
+        )}
+        <FormControl fullWidth>
           <InputLabel id="q-node">{t('questionAdmin.afterMission')}</InputLabel>
           <Select
             labelId="q-node"
@@ -351,6 +393,16 @@ const BookClubAdminQuestions = () => {
                     <Chip size="small" label={statusLabel(q)} />
                     {q.mission_label && (
                       <Chip size="small" variant="outlined" label={q.mission_label} />
+                    )}
+                    {q.node_access === 'first_n' && (
+                      <Chip
+                        size="small"
+                        variant="outlined"
+                        label={t('questionAdmin.accessFirstChip', { count: q.required_completed_nodes })}
+                      />
+                    )}
+                    {q.node_access === 'all' && (
+                      <Chip size="small" variant="outlined" label={t('questionAdmin.accessAllChip')} />
                     )}
                     {q.event_title && (
                       <Chip size="small" variant="outlined" label={t('questionAdmin.liveChip', { title: q.event_title })} />
