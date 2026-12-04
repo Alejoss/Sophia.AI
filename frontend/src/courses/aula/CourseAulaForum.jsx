@@ -13,11 +13,13 @@ export const CourseAulaForum = () => {
   );
 
   const createQuestion = useCallback(
-    (body, { order, node }) => courseAulaApi.createDiscussionQuestion(code, {
+    (body, { order, node, node_access, required_completed_nodes }) => courseAulaApi.createDiscussionQuestion(code, {
       body,
       status: 'open',
       order,
       node,
+      node_access,
+      required_completed_nodes,
     }),
     [code],
   );
@@ -30,6 +32,8 @@ export const CourseAulaForum = () => {
       questionPath={(question) => `/cursos/${code}/aula/foro/${question.id}`}
       nextNodeId={hub?.next_mission?.node_id}
       reloadParent={reload}
+      showNodeAccess
+      pathNodeTotal={hub?.progress?.total_nodes ?? null}
     />
   );
 };

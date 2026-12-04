@@ -36,7 +36,15 @@ def _sync_question_schedules(queryset):
 def scoped_questions(*, book_club=None, course=None):
     return (
         DiscussionQuestion.objects.filter(book_club=book_club, course=course)
-        .select_related('node', 'event', 'book_club', 'course', 'created_by')
+        .select_related(
+            'node',
+            'event',
+            'book_club',
+            'book_club__knowledge_path',
+            'course',
+            'course__knowledge_path',
+            'created_by',
+        )
         .order_by('order', 'created_at')
     )
 

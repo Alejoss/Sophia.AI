@@ -6,6 +6,7 @@ from book_clubs.models import (
     BookClub,
     BookClubEvent,
     BookClubMembership,
+    DiscussionNodeAccess,
     DiscussionQuestion,
     DiscussionQuestionStatus,
 )
@@ -426,6 +427,7 @@ class DiscussionQuestionSerializer(serializers.ModelSerializer):
     effective_status = serializers.SerializerMethodField()
     has_answered = serializers.SerializerMethodField()
     can_see_answers = serializers.SerializerMethodField()
+    node_gate = serializers.SerializerMethodField()
 
     class Meta:
         model = DiscussionQuestion
@@ -440,6 +442,9 @@ class DiscussionQuestionSerializer(serializers.ModelSerializer):
             'event',
             'event_title',
             'body',
+            'node_access',
+            'required_completed_nodes',
+            'node_gate',
             'order',
             'status',
             'effective_status',
@@ -467,6 +472,7 @@ class DiscussionQuestionSerializer(serializers.ModelSerializer):
             'effective_status',
             'has_answered',
             'can_see_answers',
+            'node_gate',
         ]
 
     def get_answer_count(self, obj):
@@ -508,6 +514,13 @@ class DiscussionQuestionSerializer(serializers.ModelSerializer):
         user = getattr(request, 'user', None) if request else None
         return user_can_see_answers(obj, user)
 
+    def get_node_gate(self, obj):
+        from book_clubs.permissions import describe_node_gate
+
+        request = self.context.get('request')
+        user = getattr(request, 'user', None) if request else None
+        return describe_node_gate(obj, user)
+
 class DiscussionQuestionWriteSerializer(serializers.ModelSerializer):
     class Meta:
         model = DiscussionQuestion
@@ -515,6 +528,8 @@ class DiscussionQuestionWriteSerializer(serializers.ModelSerializer):
             'node',
             'event',
             'body',
+            'node_access',
+            'required_completed_nodes',
             'order',
             'status',
             'opens_at',
@@ -523,6 +538,8 @@ class DiscussionQuestionWriteSerializer(serializers.ModelSerializer):
         extra_kwargs = {
             'node': {'required': False, 'allow_null': True},
             'event': {'required': False, 'allow_null': True},
+            'node_access': {'required': False},
+            'required_completed_nodes': {'required': False, 'allow_null': True},
             'opens_at': {'required': False, 'allow_null': True},
             'closes_at': {'required': False, 'allow_null': True},
         }
@@ -551,6 +568,28 @@ class DiscussionQuestionWriteSerializer(serializers.ModelSerializer):
         if not value or not value.strip():
             raise serializers.ValidationError('Question body cannot be empty.')
         return value.strip()
+
+    def validate(self, attrs):
+        instance = getattr(self, 'instance', None)
+        access = attrs.get(
+            'node_access',
+            instance.node_access if instance is not None else DiscussionNodeAccess.EVERYONE,
+        )
+        if access == DiscussionNodeAccess.FIRST_N:
+            required = attrs.get(
+                'required_completed_nodes',
+                instance.required_completed_nodes if instance is not None else None,
+            )
+            if required is None or int(required) < 1:
+                raise serializers.ValidationError({
+                    'required_completed_nodes': (
+                        'Indica cuántas de las primeras misiones debe completar el estudiante.'
+                    ),
+                })
+            attrs['required_completed_nodes'] = int(required)
+        elif 'node_access' in attrs or instance is None:
+            attrs['required_completed_nodes'] = None
+        return attrs
 
     def create(self, validated_data):
         request = self.context['request']

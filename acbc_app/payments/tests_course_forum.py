@@ -6,9 +6,14 @@ from django.utils import timezone
 from rest_framework import status
 from rest_framework.test import APITestCase
 
-from book_clubs.models import DiscussionQuestion, DiscussionQuestionStatus
+from book_clubs.models import (
+    DiscussionNodeAccess,
+    DiscussionQuestion,
+    DiscussionQuestionStatus,
+)
 from knowledge_paths.models import KnowledgePath, Node
 from payments.models import Course, CoursePurchase, CourseStatus
+from profiles.models import UserNodeCompletion
 
 
 class CourseForumAPITests(APITestCase):
@@ -162,3 +167,172 @@ class CourseForumAPITests(APITestCase):
             format='json',
         )
         self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
+
+    def _complete(self, user, node):
+        UserNodeCompletion.objects.update_or_create(
+            user=user,
+            knowledge_path=self.path,
+            node=node,
+            defaults={'is_completed': True},
+        )
+
+    def _open(self, **extra):
+        payload = {
+            'body': '¿Qué viste en estas misiones?',
+            'status': DiscussionQuestionStatus.OPEN,
+        }
+        payload.update(extra)
+        self.client.force_authenticate(user=self.staff)
+        response = self.client.post(self._list(), payload, format='json')
+        self.assertEqual(response.status_code, status.HTTP_201_CREATED, response.data)
+        return response.data
+
+    def test_question_without_a_gate_stays_open_to_every_student(self):
+        created = self._open()
+        self.assertEqual(created['node_access'], DiscussionNodeAccess.EVERYONE)
+        self.assertIsNone(created['required_completed_nodes'])
+        self.assertIsNone(created['node_gate'])
+
+        self.client.force_authenticate(user=self.student)
+        detail = self.client.get(self._detail(created['id']))
+        self.assertTrue(detail.data['can_answer'])
+        self.assertIsNone(detail.data['node_gate'])
+
+    def test_first_nodes_gate_uses_path_order_not_any_completed_count(self):
+        second = Node.objects.create(
+            knowledge_path=self.path,
+            title='Segunda misión',
+            media_type='TEXT',
+            order=2,
+        )
+        third = Node.objects.create(
+            knowledge_path=self.path,
+            title='Tercera misión',
+            media_type='TEXT',
+            order=3,
+        )
+        created = self._open(
+            node_access=DiscussionNodeAccess.FIRST_N,
+            required_completed_nodes=2,
+        )
+        question_id = created['id']
+
+        self.client.force_authenticate(user=self.student)
+        # Completing only the later mission does not open the first two.
+        self._complete(self.student, third)
+        detail = self.client.get(self._detail(question_id))
+        self.assertTrue(detail.data['node_gate']['locked'])
+        self.assertEqual(detail.data['node_gate']['completed'], 0)
+        self.assertEqual(detail.data['node_gate']['required'], 2)
+        self.assertFalse(detail.data['can_answer'])
+        denied = self.client.post(
+            f'/api/comments/discussion-question/{question_id}/',
+            {'body': 'Todavía no'},
+            format='json',
+        )
+        self.assertEqual(denied.status_code, status.HTTP_403_FORBIDDEN)
+        self.assertEqual(denied.data['code'], 'nodes_required')
+        hidden = self.client.get(f'/api/comments/discussion-question/{question_id}/')
+        self.assertEqual(hidden.data, [])
+
+        self._complete(self.student, self.node)
+        self._complete(self.student, second)
+        unlocked = self.client.get(self._detail(question_id))
+        self.assertFalse(unlocked.data['node_gate']['locked'])
+        self.assertEqual(unlocked.data['node_gate']['completed'], 2)
+        self.assertTrue(unlocked.data['can_answer'])
+        posted = self.client.post(
+            f'/api/comments/discussion-question/{question_id}/',
+            {'body': 'Ya completé las dos primeras'},
+            format='json',
+        )
+        self.assertEqual(posted.status_code, status.HTTP_201_CREATED, posted.data)
+
+        # Another student who has not finished the first two still cannot read it.
+        self.client.force_authenticate(user=self.other)
+        still_locked = self.client.get(f'/api/comments/discussion-question/{question_id}/')
+        self.assertEqual(still_locked.data, [])
+
+        self.client.force_authenticate(user=self.staff)
+        staff_detail = self.client.get(self._detail(question_id))
+        self.assertFalse(staff_detail.data['node_gate']['locked'])
+        self.assertTrue(staff_detail.data['can_answer'])
+
+    def test_all_nodes_gate_follows_the_missions_that_exist_now(self):
+        second = Node.objects.create(
+            knowledge_path=self.path,
+            title='Segunda misión',
+            media_type='TEXT',
+            order=2,
+        )
+        created = self._open(node_access=DiscussionNodeAccess.ALL)
+        question_id = created['id']
+        self.assertIsNone(created['required_completed_nodes'])
+
+        self._complete(self.student, self.node)
+        self.client.force_authenticate(user=self.student)
+        partial = self.client.get(self._detail(question_id))
+        self.assertTrue(partial.data['node_gate']['locked'])
+        self.assertEqual(partial.data['node_gate']['required'], 2)
+        self.assertEqual(partial.data['node_gate']['completed'], 1)
+
+        self._complete(self.student, second)
+        done = self.client.get(self._detail(question_id))
+        self.assertFalse(done.data['node_gate']['locked'])
+        self.assertTrue(done.data['can_answer'])
+
+        Node.objects.create(
+            knowledge_path=self.path,
+            title='Misión nueva',
+            media_type='TEXT',
+            order=3,
+        )
+        grew = self.client.get(self._detail(question_id))
+        self.assertTrue(grew.data['node_gate']['locked'])
+        self.assertEqual(grew.data['node_gate']['required'], 3)
+        self.assertFalse(grew.data['can_answer'])
+
+    def test_first_n_requires_a_count_and_status_edits_keep_the_gate(self):
+        self.client.force_authenticate(user=self.staff)
+        missing = self.client.post(
+            self._list(),
+            {
+                'body': 'Sin número',
+                'status': 'open',
+                'node_access': DiscussionNodeAccess.FIRST_N,
+            },
+            format='json',
+        )
+        self.assertEqual(missing.status_code, status.HTTP_400_BAD_REQUEST)
+
+        created = self._open(
+            node_access=DiscussionNodeAccess.FIRST_N,
+            required_completed_nodes=5,
+        )
+        self._complete(self.student, self.node)
+        self.client.force_authenticate(user=self.student)
+        short_path = self.client.get(self._detail(created['id']))
+        self.assertTrue(short_path.data['node_gate']['locked'])
+        self.assertEqual(short_path.data['node_gate']['completed'], 1)
+        self.assertEqual(short_path.data['node_gate']['required'], 5)
+        self.assertFalse(short_path.data['can_answer'])
+
+        self.client.force_authenticate(user=self.staff)
+        updated = self.client.patch(
+            self._detail(created['id']),
+            {'status': DiscussionQuestionStatus.CLOSED},
+            format='json',
+        )
+        self.assertEqual(updated.status_code, status.HTTP_200_OK, updated.data)
+        self.assertEqual(updated.data['status'], DiscussionQuestionStatus.CLOSED)
+        self.assertEqual(updated.data['node_access'], DiscussionNodeAccess.FIRST_N)
+        self.assertEqual(updated.data['required_completed_nodes'], 5)
+
+        opened = self.client.patch(
+            self._detail(created['id']),
+            {'node_access': DiscussionNodeAccess.EVERYONE},
+            format='json',
+        )
+        self.assertEqual(opened.status_code, status.HTTP_200_OK, opened.data)
+        self.assertEqual(opened.data['node_access'], DiscussionNodeAccess.EVERYONE)
+        self.assertIsNone(opened.data['required_completed_nodes'])

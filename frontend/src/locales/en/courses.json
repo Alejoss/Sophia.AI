@@ -208,6 +208,7 @@
       "general": "General",
       "connections": "Connections",
       "meetings": "Meetings",
+      "forum": "Forum",
       "viewPublic": "View course",
       "loadError": "The course could not be loaded."
     },
@@ -295,6 +296,16 @@
       "linked": "Meeting linked.",
       "unlinked": "Meeting unlinked.",
       "confirmUnlink": "Unlink this meeting from the course?"
+    },
+    "forum": {
+      "title": "Forum questions",
+      "intro": "Choose who can enter each question: every student, students who finished the first missions on the path (in order), or students who finished every mission currently on the path. Once they can enter, they still post their own answer before seeing anyone else's.",
+      "list": "Course questions ({{count}})",
+      "empty": "There are no questions yet.",
+      "noPath": "Link a path in Connections if you want to require missions. Without a path, a question with that requirement stays closed to students.",
+      "pathCount": "The path has {{count}} missions.",
+      "viewInForum": "View in forum",
+      "loadError": "The forum questions could not be loaded."
     },
     "errors": {
       "load": "The courses could not be loaded.",

@@ -226,7 +226,14 @@ class CourseAulaMembersView(APIView):
 
 def _question_or_404(course, pk):
     question = get_object_or_404(
-        DiscussionQuestion.objects.select_related('node', 'event', 'book_club', 'course'),
+        DiscussionQuestion.objects.select_related(
+            'node',
+            'event',
+            'book_club',
+            'book_club__knowledge_path',
+            'course',
+            'course__knowledge_path',
+        ),
         pk=pk,
         course=course,
     )

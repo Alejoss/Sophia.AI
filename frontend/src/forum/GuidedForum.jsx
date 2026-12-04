@@ -7,6 +7,10 @@ import {
   Button,
   Chip,
   CircularProgress,
+  FormControl,
+  InputLabel,
+  MenuItem,
+  Select,
   Stack,
   TextField,
   Typography,
@@ -15,9 +19,37 @@ import CommentSection from '../comments/CommentSection';
 import {
   CLUB_ACCENT,
   CLUB_ACCENT_HOVER,
+  CLUB_BG,
   CLUB_NESTED_FIELDS_SX,
   CLUB_TEXT_FIELD_SX,
 } from '../bookClubs/clubTheme';
+
+const CLUB_SELECT_SX = {
+  color: '#fff',
+  bgcolor: 'rgba(255,255,255,0.06)',
+  '.MuiOutlinedInput-notchedOutline': { borderColor: 'rgba(255,255,255,0.28)' },
+  '&:hover .MuiOutlinedInput-notchedOutline': { borderColor: 'rgba(255,255,255,0.45)' },
+  '&.Mui-focused .MuiOutlinedInput-notchedOutline': { borderColor: CLUB_ACCENT },
+  '.MuiSvgIcon-root': { color: 'rgba(255,255,255,0.7)' },
+};
+
+const accessRuleLabel = (t, question) => {
+  if (question.node_access === 'first_n') {
+    return t('forum.ruleFirst', { count: question.required_completed_nodes });
+  }
+  if (question.node_access === 'all') {
+    return t('forum.ruleAll');
+  }
+  return '';
+};
+
+const lockedMessage = (t, question) => {
+  const gate = question?.node_gate;
+  if (!gate?.locked) return '';
+  if (!gate.required) return t('forum.lockedUntilMissions');
+  const key = question.node_access === 'all' ? 'forum.lockedAll' : 'forum.lockedFirst';
+  return t(key, { completed: gate.completed, required: gate.required });
+};
 
 export const GuidedForumList = ({
   canManage,
@@ -26,6 +58,8 @@ export const GuidedForumList = ({
   questionPath,
   nextNodeId = null,
   reloadParent,
+  showNodeAccess = false,
+  pathNodeTotal = null,
 }) => {
   const { t } = useTranslation('bookClubs');
   const navigate = useNavigate();
@@ -34,6 +68,8 @@ export const GuidedForumList = ({
   const [error, setError] = useState('');
   const [newQuestion, setNewQuestion] = useState('');
   const [creating, setCreating] = useState(false);
+  const [nodeAccess, setNodeAccess] = useState('everyone');
+  const [requiredNodes, setRequiredNodes] = useState('5');
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -54,17 +90,34 @@ export const GuidedForumList = ({
 
   const handleCreate = async () => {
     if (!newQuestion.trim()) return;
+    let requiredCount = null;
+    if (showNodeAccess && nodeAccess === 'first_n') {
+      requiredCount = Number(requiredNodes);
+      if (!Number.isInteger(requiredCount) || requiredCount < 1) {
+        setError(t('forum.accessCountInvalid'));
+        return;
+      }
+    }
     setCreating(true);
     try {
       await createQuestion(newQuestion.trim(), {
         order: (questions?.length || 0) + 1,
         node: nextNodeId || null,
+        node_access: showNodeAccess ? nodeAccess : 'everyone',
+        required_completed_nodes: showNodeAccess && nodeAccess === 'first_n' ? requiredCount : null,
       });
       setNewQuestion('');
+      setNodeAccess('everyone');
+      setRequiredNodes('5');
       await load();
       if (reloadParent) await reloadParent();
     } catch (err) {
-      setError(err?.response?.data?.detail || t('errors.createQuestion'));
+      const data = err?.response?.data;
+      setError(
+        data?.required_completed_nodes?.[0]
+        || data?.detail
+        || t('errors.createQuestion'),
+      );
     } finally {
       setCreating(false);
     }
@@ -109,6 +162,16 @@ export const GuidedForumList = ({
                 </Typography>
               )}
               <Typography sx={{ fontWeight: 500 }}>{q.body}</Typography>
+              {accessRuleLabel(t, q) && (
+                <Typography variant="caption" sx={{ display: 'block', color: 'rgba(255,255,255,0.55)', mt: 0.5 }}>
+                  {accessRuleLabel(t, q)}
+                </Typography>
+              )}
+              {q.node_gate?.locked && (
+                <Typography variant="body2" sx={{ color: CLUB_ACCENT, mt: 0.75 }}>
+                  {lockedMessage(t, q)}
+                </Typography>
+              )}
               <Stack direction="row" spacing={1} sx={{ mt: 1 }}>
                 <Chip
                   size="small"
@@ -124,7 +187,7 @@ export const GuidedForumList = ({
                     {t('overview.answers', { count: q.answer_count })}
                   </Typography>
                 )}
-                {!q.can_see_answers && q.effective_status !== 'draft' && q.status !== 'draft' && (
+                {!q.node_gate?.locked && !q.can_see_answers && q.effective_status !== 'draft' && q.status !== 'draft' && (
                   <Typography variant="caption" sx={{ color: 'rgba(255,255,255,0.45)', alignSelf: 'center' }}>
                     {t('forum.answerToSee')}
                   </Typography>
@@ -173,6 +236,48 @@ export const GuidedForumList = ({
             placeholder={t('forum.placeholder')}
             sx={{ mb: 1.5, ...CLUB_TEXT_FIELD_SX }}
           />
+          {showNodeAccess && (
+            <Stack spacing={1.5} sx={{ mb: 1.5 }}>
+              <FormControl fullWidth>
+                <InputLabel id="forum-node-access" sx={{ color: 'rgba(255,255,255,0.65)', '&.Mui-focused': { color: CLUB_ACCENT }, '&.MuiInputLabel-shrink': { bgcolor: CLUB_BG, px: 0.75 } }}>
+                  {t('forum.accessLabel')}
+                </InputLabel>
+                <Select
+                  labelId="forum-node-access"
+                  label={t('forum.accessLabel')}
+                  value={nodeAccess}
+                  onChange={(event) => setNodeAccess(event.target.value)}
+                  sx={CLUB_SELECT_SX}
+                >
+                  <MenuItem value="everyone">{t('forum.accessEveryone')}</MenuItem>
+                  <MenuItem value="first_n">{t('forum.accessFirst')}</MenuItem>
+                  <MenuItem value="all">{t('forum.accessAll')}</MenuItem>
+                </Select>
+              </FormControl>
+              {nodeAccess === 'first_n' && (
+                <TextField
+                  type="number"
+                  label={t('forum.accessCount')}
+                  value={requiredNodes}
+                  onChange={(event) => setRequiredNodes(event.target.value)}
+                  inputProps={{ min: 1, step: 1 }}
+                  helperText={
+                    pathNodeTotal
+                      ? t('forum.accessCountHelp', { total: pathNodeTotal, count: Number(requiredNodes) || 0 })
+                      : t('forum.accessCountHelpNoTotal')
+                  }
+                  sx={CLUB_TEXT_FIELD_SX}
+                />
+              )}
+              {nodeAccess === 'all' && (
+                <Typography variant="caption" sx={{ color: 'rgba(255,255,255,0.55)' }}>
+                  {pathNodeTotal
+                    ? t('forum.accessAllHelp', { total: pathNodeTotal })
+                    : t('forum.accessAllHelpNoTotal')}
+                </Typography>
+              )}
+            </Stack>
+          )}
           <Button
             variant="contained"
             disabled={creating || !newQuestion.trim()}
@@ -247,8 +352,9 @@ export const GuidedForumQuestion = ({
     return <Alert severity="error">{error}</Alert>;
   }
 
-  const canAnswer = Boolean(question.can_answer && canParticipate);
-  const canSeeAnswers = Boolean(question.can_see_answers);
+  const gateLocked = Boolean(question.node_gate?.locked);
+  const canAnswer = Boolean(question.can_answer && canParticipate && !gateLocked);
+  const canSeeAnswers = Boolean(question.can_see_answers && !gateLocked);
   const closed = question.status === 'closed' || question.effective_status === 'closed';
 
   return (
@@ -303,6 +409,12 @@ export const GuidedForumQuestion = ({
         </Alert>
       )}
 
+      {gateLocked && (
+        <Alert severity="info" sx={{ mb: 2, bgcolor: 'rgba(255,107,53,0.1)', color: '#fff' }}>
+          {lockedMessage(t, question)}
+        </Alert>
+      )}
+
       {canParticipate && !canSeeAnswers && canAnswer && (
         <Alert severity="info" sx={{ mb: 2, bgcolor: 'rgba(255,107,53,0.1)', color: '#fff' }}>
           {t('forum.postToUnlock')}
@@ -322,6 +434,14 @@ export const GuidedForumQuestion = ({
           size="small"
           sx={{ bgcolor: 'rgba(255,107,53,0.2)', color: CLUB_ACCENT }}
         />
+        {accessRuleLabel(t, question) && (
+          <Chip
+            label={accessRuleLabel(t, question)}
+            size="small"
+            variant="outlined"
+            sx={{ borderColor: 'rgba(255,255,255,0.25)', color: 'rgba(255,255,255,0.8)' }}
+          />
+        )}
         {canSeeAnswers && question.answer_count != null && (
           <Chip
             label={t('overview.answers', { count: question.answer_count })}
@@ -374,6 +494,7 @@ export const GuidedForumQuestion = ({
           ...CLUB_NESTED_FIELDS_SX,
         }}
       >
+        {!gateLocked && (
         <CommentSection
           discussionQuestionId={Number(questionId)}
           readOnly={!canAnswer || closed}
@@ -387,6 +508,7 @@ export const GuidedForumQuestion = ({
           emptyLabel={t('forum.emptyAnswers')}
           lockedEmptyLabel={t('forum.lockedEmpty')}
         />
+        )}
       </Box>
     </Box>
   );

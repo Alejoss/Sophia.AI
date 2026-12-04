@@ -17,6 +17,18 @@ class DiscussionQuestionStatus(models.TextChoices):
     CLOSED = 'closed', 'Closed'
 
 
+class DiscussionNodeAccess(models.TextChoices):
+    """Who may open a forum question, based on missions completed on the host path.
+
+    ``first_n`` means the first N nodes by order (mission 1, then 2, …), not any N nodes.
+    ``all`` means every node currently on the path. Optional readings are not nodes.
+    """
+
+    EVERYONE = 'everyone', 'Everyone'
+    FIRST_N = 'first_n', 'First N nodes'
+    ALL = 'all', 'All nodes'
+
+
 class BookClub(models.Model):
     """
     Cohort container for a reading club cycle.
@@ -193,6 +205,8 @@ class DiscussionQuestion(models.Model):
     this model, the answer rules, and the forum UI.
     Answers are Comment threads; participants only see others' answers after
     posting their own (staff can always see).
+    ``node_access`` can also require completed missions on the host path
+    before a student may enter the thread. Staff bypass that gate.
     """
     book_club = models.ForeignKey(
         BookClub,
@@ -225,6 +239,23 @@ class DiscussionQuestion(models.Model):
         help_text='Optional live session this question opens after.',
     )
     body = models.TextField(help_text='The discussion question text.')
+    node_access = models.CharField(
+        max_length=20,
+        choices=DiscussionNodeAccess.choices,
+        default=DiscussionNodeAccess.EVERYONE,
+        help_text=(
+            'Quién puede entrar: todos, quienes completaron las primeras N '
+            'misiones del camino (en orden), o quienes completaron todas.'
+        ),
+    )
+    required_completed_nodes = models.PositiveIntegerField(
+        null=True,
+        blank=True,
+        help_text=(
+            'Con acceso «primeras N», cuántas misiones iniciales (por orden) '
+            'hay que completar.'
+        ),
+    )
     order = models.PositiveIntegerField(default=0)
     status = models.CharField(
         max_length=20,
@@ -244,6 +275,11 @@ class DiscussionQuestion(models.Model):
 
     class Meta:
         ordering = ['order', 'created_at']
+        indexes = [
+            models.Index(fields=['book_club', 'status']),
+            models.Index(fields=['course', 'status']),
+            models.Index(fields=['opens_at']),
+        ]
         constraints = [
             models.CheckConstraint(
                 check=(
@@ -252,16 +288,40 @@ class DiscussionQuestion(models.Model):
                 ),
                 name='discussion_question_one_forum',
             ),
-        ]
-        indexes = [
-            models.Index(fields=['book_club', 'status']),
-            models.Index(fields=['course', 'status']),
-            models.Index(fields=['opens_at']),
+            models.CheckConstraint(
+                check=(
+                    models.Q(
+                        node_access=DiscussionNodeAccess.FIRST_N,
+                        required_completed_nodes__gte=1,
+                    )
+                    | (
+                        ~models.Q(node_access=DiscussionNodeAccess.FIRST_N)
+                        & models.Q(required_completed_nodes__isnull=True)
+                    )
+                ),
+                name='discussion_question_first_n_count',
+            ),
         ]
 
     def __str__(self):
         preview = (self.body[:60] + '…') if len(self.body) > 60 else self.body
         return f'[{self.status}] {preview}'
+
+    def clean(self):
+        access = self.node_access or DiscussionNodeAccess.EVERYONE
+        if access == DiscussionNodeAccess.FIRST_N:
+            if not self.required_completed_nodes or self.required_completed_nodes < 1:
+                raise ValidationError({
+                    'required_completed_nodes': (
+                        'Indica cuántas de las primeras misiones debe completar el estudiante.'
+                    ),
+                })
+        elif self.required_completed_nodes:
+            raise ValidationError({
+                'required_completed_nodes': (
+                    'Este número solo aplica cuando el acceso es las primeras misiones.'
+                ),
+            })
 
     def apply_schedule(self, now=None):
         """

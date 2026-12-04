@@ -31,7 +31,16 @@ class BookClubMissionReleaseInline(admin.TabularInline):
 class DiscussionQuestionInline(admin.TabularInline):
     model = DiscussionQuestion
     extra = 0
-    fields = ('body', 'node', 'order', 'status', 'opens_at', 'closes_at')
+    fields = (
+        'body',
+        'node',
+        'node_access',
+        'required_completed_nodes',
+        'order',
+        'status',
+        'opens_at',
+        'closes_at',
+    )
     raw_id_fields = ('node', 'event')
 
 
@@ -89,7 +98,18 @@ class BookClubMissionReleaseAdmin(admin.ModelAdmin):
 
 @admin.register(DiscussionQuestion)
 class DiscussionQuestionAdmin(admin.ModelAdmin):
-    list_display = ('id', 'book_club', 'status', 'order', 'node', 'opens_at', 'closes_at')
-    list_filter = ('status',)
+    list_display = (
+        'id',
+        'book_club',
+        'course',
+        'status',
+        'node_access',
+        'required_completed_nodes',
+        'order',
+        'node',
+        'opens_at',
+        'closes_at',
+    )
+    list_filter = ('status', 'node_access')
     search_fields = ('body',)
-    raw_id_fields = ('book_club', 'node', 'event', 'created_by')
+    raw_id_fields = ('book_club', 'course', 'node', 'event', 'created_by')
