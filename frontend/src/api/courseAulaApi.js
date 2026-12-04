@@ -38,6 +38,12 @@ const courseAulaApi = {
     );
     return response.data;
   },
+
+  deleteDiscussionQuestion: async (code, questionId) => {
+    await axiosInstance.delete(
+      `/payments/courses/${code}/discussion-questions/${questionId}/`,
+    );
+  },
 };
 
 export default courseAulaApi;

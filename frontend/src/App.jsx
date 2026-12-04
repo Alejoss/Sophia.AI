@@ -51,6 +51,7 @@ import CourseAdminLayout from './courses/admin/CourseAdminLayout.jsx';
 import CourseAdminGeneral from './courses/admin/CourseAdminGeneral.jsx';
 import CourseAdminConnections from './courses/admin/CourseAdminConnections.jsx';
 import CourseAdminMeetings from './courses/admin/CourseAdminMeetings.jsx';
+import CourseAdminQuestions from './courses/admin/CourseAdminQuestions.jsx';
 import MainLayout from './layouts/MainLayout.jsx';
 import ProfilePageLayout from './layouts/ProfilePageLayout.jsx';
 import Profile from './profiles/Profile.jsx';
@@ -329,6 +330,7 @@ const AppContent = () => {
                 <Route path="general" element={<CourseAdminGeneral />} />
                 <Route path="conexiones" element={<CourseAdminConnections />} />
                 <Route path="reuniones" element={<CourseAdminMeetings />} />
+                <Route path="foro" element={<CourseAdminQuestions />} />
               </Route>
               <Route path="book-clubs/nuevo" element={<BookClubAdminGeneral mode="create" />} />
               <Route path="book-clubs/:slug" element={<BookClubAdminLayout />}>

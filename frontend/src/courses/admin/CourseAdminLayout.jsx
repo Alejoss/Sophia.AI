@@ -18,6 +18,7 @@ const SECTIONS = [
   { to: 'general', labelKey: 'manage.editor.general' },
   { to: 'conexiones', labelKey: 'manage.editor.connections' },
   { to: 'reuniones', labelKey: 'manage.editor.meetings' },
+  { to: 'foro', labelKey: 'manage.editor.forum' },
 ];
 
 const CourseAdminLayout = () => {

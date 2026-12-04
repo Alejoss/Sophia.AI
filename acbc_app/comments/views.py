@@ -1043,10 +1043,23 @@ class DiscussionQuestionCommentsView(APIView):
 
     def post(self, request, pk):
         from book_clubs.models import DiscussionQuestion
-        from book_clubs.permissions import user_can_answer_question
+        from book_clubs.permissions import (
+            user_can_answer_question,
+            user_meets_node_requirement,
+        )
 
         try:
             question = self._get_question(pk)
+            if not user_meets_node_requirement(question, request.user):
+                return Response(
+                    {
+                        'detail': (
+                            'Completa las misiones requeridas antes de responder esta pregunta.'
+                        ),
+                        'code': 'nodes_required',
+                    },
+                    status=status.HTTP_403_FORBIDDEN,
+                )
             if not user_can_answer_question(question, request.user):
                 return Response(
                     {'detail': 'No puedes responder esta pregunta en este momento.'},

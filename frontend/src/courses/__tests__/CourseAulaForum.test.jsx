@@ -52,9 +52,58 @@ describe('Course aula forum', () => {
           status: 'open',
           order: 1,
           node: 4,
+          node_access: 'everyone',
+          required_completed_nodes: null,
         },
       );
     });
+  });
+
+  it('lets staff require the first missions before a question opens', async () => {
+    const user = userEvent.setup();
+    courseAulaApi.createDiscussionQuestion.mockResolvedValue({ id: 4, body: 'Después de cinco', status: 'open' });
+    renderForum({ is_staff: true, next_mission: null, progress: { total_nodes: 8 } });
+
+    await user.type(
+      await screen.findByPlaceholderText('Escribe la pregunta que quieres abrir…'),
+      'Después de cinco',
+    );
+    await user.click(screen.getByRole('combobox', { name: 'Quién puede entrar' }));
+    await user.click(await screen.findByRole('option', { name: 'Quienes completen las primeras misiones' }));
+    const count = screen.getByRole('spinbutton', { name: 'Misiones requeridas' });
+    await user.clear(count);
+    await user.type(count, '5');
+    await user.click(screen.getByRole('button', { name: 'Abrir pregunta' }));
+
+    await waitFor(() => {
+      expect(courseAulaApi.createDiscussionQuestion).toHaveBeenCalledWith(
+        'real-historia-bitcoin',
+        expect.objectContaining({
+          body: 'Después de cinco',
+          node_access: 'first_n',
+          required_completed_nodes: 5,
+        }),
+      );
+    });
+  });
+
+  it('shows a locked question until the student finishes the required missions', async () => {
+    courseAulaApi.listDiscussionQuestions.mockResolvedValue([
+      {
+        id: 9,
+        body: 'Solo al final del camino',
+        status: 'open',
+        effective_status: 'open',
+        node_access: 'all',
+        can_see_answers: false,
+        node_gate: { locked: true, completed: 1, required: 4, total: 4 },
+      },
+    ]);
+    renderForum({ is_staff: false, next_mission: null });
+
+    expect(await screen.findByText('Solo al final del camino')).toBeInTheDocument();
+    expect(screen.getByText('Completa todas las misiones para entrar (1/4).')).toBeInTheDocument();
+    expect(screen.queryByText('Responde para ver el hilo')).not.toBeInTheDocument();
   });
 
   it('hides the composer from students', async () => {
