@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useLayoutEffect } from 'react';
 import { useParams, Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import knowledgePathsApi from '../api/knowledgePathsApi';
@@ -38,6 +38,11 @@ const NodeDetail = () => {
   const [prevNode, setPrevNode] = useState(null);
   const user = getUserFromLocalStorage();
 
+  // The same screen stays mounted when the learner advances, so the window
+  // would otherwise keep the scroll position from the previous node or quiz.
+  useLayoutEffect(() => {
+    window.scrollTo(0, 0);
+  }, [pathId, nodeId]);
 
   useEffect(() => {
 
