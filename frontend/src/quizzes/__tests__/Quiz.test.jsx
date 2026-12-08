@@ -47,6 +47,17 @@ describe('Quiz taking form', () => {
     quizApi.getQuiz.mockResolvedValue(quizFixture);
   });
 
+  it('places Volver to the left of Enviar Cuestionario', async () => {
+    renderWithProviders(<Quiz />);
+
+    const back = await screen.findByRole('button', { name: /^volver$/i });
+    const submit = screen.getByRole('button', { name: /enviar cuestionario/i });
+
+    expect(
+      back.compareDocumentPosition(submit) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+  });
+
   it('shows a Spanish error when submit fails with an English Axios-like payload', async () => {
     const user = userEvent.setup();
     quizApi.submitQuiz.mockRejectedValue('Request failed with status code 500');
