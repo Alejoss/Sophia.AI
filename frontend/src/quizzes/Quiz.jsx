@@ -249,7 +249,7 @@ const Quiz = () => {
                   justifyContent="center"
                 >
                   <Button
-                    variant="contained"
+                    variant={quiz.next_node ? 'outlined' : 'contained'}
                     color="primary"
                     onClick={() =>
                       navigate(`/knowledge_path/${quiz.knowledge_path}${experienceQS}`)
@@ -259,7 +259,7 @@ const Quiz = () => {
                   </Button>
                   {quiz.next_node && (
                     <Button
-                      variant="outlined"
+                      variant="contained"
                       color="primary"
                       onClick={() =>
                         navigate(
