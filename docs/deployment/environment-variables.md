@@ -118,7 +118,17 @@ Location: `acbc_app/.env`
 - **Description**: Shared secret for machine-to-machine access to `/api/content/transcript-ingest/` and `/api/content/embedding-ingest/`. External workers authenticate with header `X-Transcript-Ingest-Key: <key>` or `Authorization: Bearer <key>`. If unset/empty, all ingest endpoints return 403.
 - **Required**: No (required to run transcript/embed workers against this API)
 - **Example**: `TRANSCRIPT_INGEST_API_KEY=long-random-secret`
-- **Note**: Workers with AWS credentials use the S3 `file_key` from the queue response to download media; this key only gates the Django ingest API.
+- **Note**: Workers with AWS credentials use the S3 `file_key` from the queue response to download media; this key only gates the Django ingest API. When `VINCENT_API_KEY` is set, this legacy key is no longer accepted.
+
+#### `VINCENT_API_KEY`
+- **Description**: Shared secret for the local Vincent worker. Sent as `X-Vincent-Key` or `Authorization: Bearer`. Used by transcript ingest, embedding ingest, newsletter sync, topic upload, and [content catalog updates](../api/vincent-content.md). When this is set, `TRANSCRIPT_INGEST_API_KEY` is ignored.
+- **Required**: No (required for Vincent's machine routes)
+- **Example**: `VINCENT_API_KEY=long-random-secret`
+
+#### `VINCENT_ACTOR_USER_ID`
+- **Description**: Django user id that owns content Vincent publishes into a topic. Default `2`. The catalog update route does not use this id; it updates whichever content profile the path names.
+- **Required**: No
+- **Example**: `VINCENT_ACTOR_USER_ID=2`
 
 ### Qdrant Cloud (topic embeddings)
 

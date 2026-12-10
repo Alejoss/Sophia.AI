@@ -8,6 +8,7 @@ from rest_framework.parsers import MultiPartParser, FormParser, JSONParser
 from django.core.files.storage import default_storage
 from django.core.files.base import ContentFile
 import os
+from datetime import date, datetime
 from django.conf import settings
 from rest_framework import viewsets, permissions
 from rest_framework.decorators import action
@@ -18,7 +19,7 @@ from django.db import models, IntegrityError, transaction
 from django.db.models import (
     Q, OuterRef, Subquery, Count, Value, Exists, Prefetch,
 )
-from django.db.models.functions import Coalesce
+from django.db.models.functions import Coalesce, Lower, NullIf, TruncDate
 from django.utils import timezone
 import logging
 import random
@@ -467,6 +468,34 @@ class ContentPreviewView(APIView):
             )
 
 
+class AuthoredOnError(Exception):
+    """The optional work date was present but not a calendar date."""
+
+
+def parse_authored_on(value):
+    """User-entered creation date. Blank means unset."""
+    if value is None or value == '':
+        return None
+    if isinstance(value, datetime):
+        return value.date()
+    if isinstance(value, date):
+        return value
+    raw = str(value).strip()
+    if not raw:
+        return None
+    try:
+        return date.fromisoformat(raw[:10])
+    except ValueError as exc:
+        raise AuthoredOnError('authored_on debe tener formato YYYY-MM-DD.') from exc
+
+
+def authored_on_error_response():
+    return Response(
+        {'authored_on': ['authored_on debe tener formato YYYY-MM-DD.']},
+        status=status.HTTP_400_BAD_REQUEST,
+    )
+
+
 class UploadContentView(APIView):
     """API view to handle content uploads."""
     permission_classes = [IsAuthenticated]
@@ -554,6 +583,11 @@ class UploadContentView(APIView):
                 else:
                     has_spanish_dubbing = bool(has_spanish_dubbing)
 
+                try:
+                    authored_on = parse_authored_on(request.data.get('authored_on'))
+                except AuthoredOnError:
+                    return authored_on_error_response()
+
                 content = Content.objects.create(
                     uploaded_by=request.user,
                     media_type=media_type,
@@ -561,7 +595,8 @@ class UploadContentView(APIView):
                     original_author=request.data.get('author'),
                     url=normalized_url,  # Store the normalized URL
                     has_spanish_subtitles=has_spanish_subtitles,
-                    has_spanish_dubbing=has_spanish_dubbing
+                    has_spanish_dubbing=has_spanish_dubbing,
+                    authored_on=authored_on,
                 )
 
                 content_profile = ContentProfile.objects.create(
@@ -642,13 +677,19 @@ class UploadContentView(APIView):
                 else:
                     has_spanish_dubbing = bool(has_spanish_dubbing)
 
+                try:
+                    authored_on = parse_authored_on(request.data.get('authored_on'))
+                except AuthoredOnError:
+                    return authored_on_error_response()
+
                 content = Content.objects.create(
                     uploaded_by=request.user,
                     media_type=media_type,
                     original_title=title,
                     original_author=request.data.get('author'),
                     has_spanish_subtitles=has_spanish_subtitles,
-                    has_spanish_dubbing=has_spanish_dubbing
+                    has_spanish_dubbing=has_spanish_dubbing,
+                    authored_on=authored_on,
                 )
 
                 content_profile = ContentProfile.objects.create(
@@ -971,6 +1012,11 @@ class UploadContentConfirmView(APIView):
                 {'error': 'El archivo no se encontro en el almacenamiento. Sube primero con la URL de subida.'},
                 status=status.HTTP_400_BAD_REQUEST
             )
+        try:
+            authored_on = parse_authored_on(request.data.get('authored_on'))
+        except AuthoredOnError:
+            return authored_on_error_response()
+
         logger.info("S3 confirm: head_object OK, creating Content/FileDetails", extra={'s3_key': key})
         content = Content.objects.create(
             uploaded_by=request.user,
@@ -978,7 +1024,8 @@ class UploadContentConfirmView(APIView):
             original_title=title,
             original_author=author,
             has_spanish_subtitles=has_spanish_subtitles,
-            has_spanish_dubbing=has_spanish_dubbing
+            has_spanish_dubbing=has_spanish_dubbing,
+            authored_on=authored_on,
         )
         content_profile = ContentProfile.objects.create(
             content=content,
@@ -1821,6 +1868,49 @@ class CollectionDetailView(APIView):
         return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
 
 
+def ordered_collection_profiles(collection, *, is_owner, search, sort, order):
+    """
+    Collection items in the order shown on the collection page.
+
+    Name uses the card title (custom title, otherwise the original title).
+    Date uses the same order as the card: authored_on, then created_at,
+    then the file row's uploaded_at.
+    The default is name ascending.
+    """
+    queryset = (
+        ContentProfile.objects.filter(collection=collection)
+        .select_related('content', 'content__file_details')
+    )
+    if not is_owner:
+        queryset = queryset.filter(is_visible=True)
+    if search:
+        queryset = queryset.filter(
+            Q(title__icontains=search)
+            | Q(author__icontains=search)
+            | Q(personal_note__icontains=search)
+            | Q(content__original_title__icontains=search)
+            | Q(content__original_author__icontains=search)
+        )
+    queryset = queryset.annotate(
+        display_name=Lower(
+            Coalesce(
+                NullIf('title', Value('')),
+                NullIf('content__original_title', Value('')),
+                Value(''),
+            )
+        ),
+        display_date=Coalesce(
+            'content__authored_on',
+            TruncDate('content__created_at'),
+            TruncDate('content__file_details__uploaded_at'),
+        ),
+    )
+    primary = 'display_date' if sort == 'date' else 'display_name'
+    if order == 'desc':
+        primary = f'-{primary}'
+    return queryset.order_by(primary, 'id')
+
+
 class CollectionContentView(APIView):
     """Paginated content profiles for a specific collection. GET of public items is unauthenticated."""
     permission_classes = [IsAuthenticated]
@@ -1845,13 +1935,27 @@ class CollectionContentView(APIView):
                 status=status.HTTP_404_NOT_FOUND,
             )
 
-        content_profiles = (
-            ContentProfile.objects.filter(collection=collection)
-            .select_related('content', 'content__file_details')
-            .order_by('title')
+        search = (request.query_params.get('search') or '').strip()
+        sort = (request.query_params.get('sort') or 'name').strip().lower()
+        order = (request.query_params.get('order') or 'asc').strip().lower()
+        if sort not in ('name', 'date'):
+            return Response(
+                {'error': 'El parametro sort debe ser name o date.'},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+        if order not in ('asc', 'desc'):
+            return Response(
+                {'error': 'El parametro order debe ser asc o desc.'},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        content_profiles = ordered_collection_profiles(
+            collection,
+            is_owner=is_owner,
+            search=search,
+            sort=sort,
+            order=order,
         )
-        if not is_owner:
-            content_profiles = content_profiles.filter(is_visible=True)
 
         paginator = UserLibraryPagination()
         page = paginator.paginate_queryset(content_profiles, request)
@@ -4195,9 +4299,15 @@ class ContentUpdateView(APIView):
                     status=status.HTTP_403_FORBIDDEN
                 )
 
-            # Source updates are only allowed for original uploader while no other
-            # users depend on this content as their library source.
-            if not content.can_be_modified_by(request.user):
+            # Source updates are only allowed for the original uploader while no other
+            # users depend on this content. authored_on is the work's own date, so the
+            # uploader can correct it even after other people have the same content.
+            source_fields = {
+                'media_type', 'original_title', 'original_author', 'url',
+                'has_spanish_subtitles', 'has_spanish_dubbing',
+            }
+            touches_source = bool(source_fields.intersection(request.data.keys()))
+            if touches_source and not content.can_be_modified_by(request.user):
                 other_users_count = content.get_other_user_profiles_count()
                 return Response(
                     {
@@ -4259,12 +4369,27 @@ class ContentUpdateView(APIView):
                             status=status.HTTP_400_BAD_REQUEST,
                         )
             
+            if (
+                not touches_source
+                and 'authored_on' in request.data
+                and content.uploaded_by_id != request.user.id
+                and not request.user.is_staff
+            ):
+                return Response(
+                    {'error': 'No tiene permiso para editar la fecha de esta obra'},
+                    status=status.HTTP_403_FORBIDDEN,
+                )
+
+            payload = request.data.copy()
+            if 'authored_on' in payload and payload.get('authored_on') in ('', None):
+                payload['authored_on'] = None
+
             # Update the content
             logger.debug("Updating content", extra={
                 'content_id': pk,
-                'update_data': request.data,
+                'update_data': payload,
             })
-            serializer = ContentSerializer(content, data=request.data, partial=True)
+            serializer = ContentSerializer(content, data=payload, partial=True)
             if serializer.is_valid():
                 logger.debug("Content serializer is valid", extra={
                     'validated_data': serializer.validated_data,

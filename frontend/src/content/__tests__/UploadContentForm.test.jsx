@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest';
-import { screen, waitFor } from '@testing-library/react';
+import { fireEvent, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import UploadContentForm from '../UploadContentForm';
 import contentApi from '../../api/contentApi';
@@ -79,6 +79,30 @@ describe('UploadContentForm', () => {
     await waitFor(() => {
       expect(contentApi.uploadContent).toHaveBeenCalled();
     });
+  });
+
+  it('sends the optional date of the work when creating from a URL', async () => {
+    const user = userEvent.setup();
+    contentApi.fetchUrlMetadata.mockResolvedValue({ title: 'Artículo' });
+    contentApi.uploadContent.mockResolvedValue({ content_profile: { id: 9 } });
+
+    renderWithProviders(
+      <UploadContentForm initialUrlMode showModeToggle={false} />,
+    );
+
+    await user.type(screen.getByRole('textbox', { name: /^url$/i }), 'https://example.com/article');
+    await user.click(screen.getByLabelText(/tipo de contenido/i));
+    await user.click(await screen.findByRole('option', { name: /texto/i }));
+    fireEvent.change(screen.getByLabelText(/fecha de creación/i), {
+      target: { value: '2020-05-19' },
+    });
+    await user.click(screen.getByRole('button', { name: /guardar contenido/i }));
+
+    await waitFor(() => {
+      expect(contentApi.uploadContent).toHaveBeenCalled();
+    });
+    const formData = contentApi.uploadContent.mock.calls[0][0];
+    expect(formData.get('authored_on')).toBe('2020-05-19');
   });
 
   it('accepts EPUB files as TEXT and uploads via S3', async () => {

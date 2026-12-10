@@ -219,6 +219,7 @@ const contentApi = {
         is_producer: metadata.is_producer,
         has_spanish_subtitles: metadata.has_spanish_subtitles,
         has_spanish_dubbing: metadata.has_spanish_dubbing,
+        authored_on: metadata.authored_on || null,
         file_size: file.size,
         ...(uploadMetadata || {})
       });
@@ -232,6 +233,9 @@ const contentApi = {
         formData.append('media_type', metadata.media_type);
         formData.append('title', metadata.title || '');
         formData.append('author', metadata.author || '');
+        if (metadata.authored_on) {
+          formData.append('authored_on', metadata.authored_on);
+        }
         formData.append('personalNote', metadata.personalNote || '');
         formData.append('is_visible', String(metadata.is_visible ?? true));
         formData.append('is_producer', String(metadata.is_producer ?? false));
@@ -480,6 +484,15 @@ const contentApi = {
         page: params.page ?? 1,
         page_size: params.page_size ?? 24,
       };
+      if (params.search) {
+        query.search = params.search;
+      }
+      if (params.sort) {
+        query.sort = params.sort;
+      }
+      if (params.order) {
+        query.order = params.order;
+      }
       const response = await axiosInstance.get(`/content/collections/${collectionId}/content/`, {
         params: query,
       });

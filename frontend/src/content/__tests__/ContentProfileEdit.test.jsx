@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest';
-import { render, screen, waitFor, within } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import ContentProfileEdit from '../ContentProfileEdit';
@@ -141,10 +141,26 @@ describe('ContentProfileEdit form', () => {
     await user.click(screen.getByRole('button', { name: /guardar cambios/i }));
 
     await waitFor(() => {
+      expect(contentApi.updateContent).toHaveBeenCalledWith('42', { authored_on: null });
       expect(contentApi.updateContentProfile).toHaveBeenCalledWith(
         7,
         expect.objectContaining({ title: 'Nuevo título' }),
       );
+    });
+  });
+
+  it('saves the optional date of the work', async () => {
+    const user = userEvent.setup();
+    contentApi.updateContent.mockResolvedValue({ authored_on: '2020-05-19' });
+    contentApi.updateContentProfile.mockResolvedValue({ id: 7 });
+    renderEditPage();
+
+    const dateField = await screen.findByLabelText(/fecha de creación/i);
+    fireEvent.change(dateField, { target: { value: '2020-05-19' } });
+    await user.click(screen.getByRole('button', { name: /guardar cambios/i }));
+
+    await waitFor(() => {
+      expect(contentApi.updateContent).toHaveBeenCalledWith('42', { authored_on: '2020-05-19' });
     });
   });
 

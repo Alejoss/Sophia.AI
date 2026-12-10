@@ -32,6 +32,7 @@ import { AuthContext } from '../context/AuthContext';
 import ContentDisplay from './ContentDisplay';
 import OwnerContentFileUploadDialog from './OwnerContentFileUploadDialog';
 import { applyApiErrorsToForm } from '../utils/apiFormErrors';
+import AuthoredOnField from './AuthoredOnField';
 
 const schema = yup.object({
   title: yup
@@ -39,6 +40,14 @@ const schema = yup.object({
     .trim()
     .required(() => i18n.t('content:profileEdit.titleRequired')),
   author: yup.string().trim().default(''),
+  authored_on: yup
+    .string()
+    .nullable()
+    .test(
+      'iso-date',
+      () => i18n.t('content:upload.authoredOnInvalid'),
+      (value) => !value || /^\d{4}-\d{2}-\d{2}$/.test(value),
+    ),
   personal_note: yup.string().default(''),
   is_visible: yup.boolean().default(true),
   is_producer: yup.boolean().default(false),
@@ -79,6 +88,7 @@ const ContentProfileEdit = () => {
     defaultValues: {
       title: '',
       author: '',
+      authored_on: null,
       personal_note: '',
       is_visible: true,
       is_producer: false,
@@ -97,6 +107,7 @@ const ContentProfileEdit = () => {
         reset({
           title: profile?.title || data.original_title || '',
           author: profile?.author || data.original_author || '',
+          authored_on: data.authored_on || null,
           personal_note: profile?.personal_note || '',
           is_visible: profile?.is_visible ?? true,
           is_producer: profile?.is_producer ?? false,
@@ -220,17 +231,30 @@ const ContentProfileEdit = () => {
         return;
       }
 
+      if (content.is_original_uploader) {
+        await contentApi.updateContent(contentId, {
+          authored_on: formData.authored_on || null,
+        });
+      }
+
+      const profilePayload = {
+        title: formData.title ?? '',
+        author: formData.author ?? '',
+        personal_note: formData.personal_note ?? '',
+        is_visible: !!formData.is_visible,
+        is_producer: !!formData.is_producer,
+      };
       if (thumbnailFile) {
         const fd = new FormData();
-        fd.append('title', formData.title ?? '');
-        fd.append('author', formData.author ?? '');
-        fd.append('personal_note', formData.personal_note ?? '');
-        fd.append('is_visible', String(!!formData.is_visible));
-        fd.append('is_producer', String(!!formData.is_producer));
+        fd.append('title', profilePayload.title);
+        fd.append('author', profilePayload.author);
+        fd.append('personal_note', profilePayload.personal_note);
+        fd.append('is_visible', String(profilePayload.is_visible));
+        fd.append('is_producer', String(profilePayload.is_producer));
         fd.append('thumbnail', thumbnailFile);
         await contentApi.updateContentProfile(content.selected_profile.id, fd);
       } else {
-        await contentApi.updateContentProfile(content.selected_profile.id, formData);
+        await contentApi.updateContentProfile(content.selected_profile.id, profilePayload);
       }
 
       navigate(`/content/${contentId}/library?context=library&id=${authState?.user?.id}`);
@@ -527,6 +551,26 @@ const ContentProfileEdit = () => {
                 }
                 {...register('author')}
               />
+
+              <Box sx={{ mt: 2 }}>
+                <Controller
+                  name="authored_on"
+                  control={control}
+                  render={({ field }) => (
+                    <AuthoredOnField
+                      value={field.value}
+                      onChange={field.onChange}
+                      error={errors.authored_on?.message}
+                      disabled={!content.is_original_uploader}
+                      helperText={
+                        content.is_original_uploader
+                          ? undefined
+                          : t('profileEdit.authoredOnLocked')
+                      }
+                    />
+                  )}
+                />
+              </Box>
 
               <TextField
                 fullWidth

@@ -115,6 +115,7 @@ from .views_embedding_ingest import (
     ContentEmbeddingIngestDetailView,
 )
 from .views_knowledge_path_ingest import KnowledgePathIngestDetailView
+from .views_vincent_catalog import VincentContentProfileUpdateView
 from .views_vincent_upload import (
     VincentTopicUploadConfirmView,
     VincentTopicUploadPresignView,
@@ -291,6 +292,11 @@ urlpatterns = [
         'agent/topics/<int:pk>/upload/confirm/',
         VincentTopicUploadConfirmView.as_view(),
         name='vincent-topic-upload-confirm',
+    ),
+    path(
+        'agent/content-profiles/<int:content_profile_id>/',
+        VincentContentProfileUpdateView.as_view(),
+        name='vincent-content-profile-update',
     ),
     path('upload-content/', UploadContentView.as_view(), name='upload_content'),
     path('upload-content/presign/', UploadContentPresignView.as_view(), name='upload_content_presign'),

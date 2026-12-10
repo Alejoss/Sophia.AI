@@ -129,7 +129,7 @@ class ContentSerializer(serializers.ModelSerializer):
     class Meta:
         model = Content
         fields = [
-            'id', 'media_type', 'file_details', 'topics', 'created_at',
+            'id', 'media_type', 'file_details', 'topics', 'created_at', 'authored_on',
             'original_title', 'original_author', 'uploaded_by', 'url',
             'has_spanish_subtitles', 'has_spanish_dubbing',
             'vote_count', 'user_vote', 'favicon',
@@ -899,7 +899,7 @@ class SimpleContentSerializer(serializers.ModelSerializer):
     class Meta:
         model = Content
         fields = [
-            'id', 'media_type', 'original_title', 'url',
+            'id', 'media_type', 'original_title', 'url', 'created_at', 'authored_on',
             'has_spanish_subtitles', 'has_spanish_dubbing',
             'uploaded_by', 'file_details',
             'has_transcript', 'transcript_btc_anchored',
@@ -983,7 +983,17 @@ class SimpleContentProfileSerializer(serializers.ModelSerializer):
                     'id': getattr(instance.content, 'id', None) if instance.content else None,
                     'media_type': getattr(instance.content, 'media_type', 'TEXT') if instance.content else 'TEXT',
                     'original_title': getattr(instance.content, 'original_title', 'Untitled') if instance.content else 'Untitled',
-                    'url': getattr(instance.content, 'url', None) if instance.content else None
+                    'url': getattr(instance.content, 'url', None) if instance.content else None,
+                    'created_at': (
+                        instance.content.created_at.isoformat()
+                        if instance.content and instance.content.created_at
+                        else None
+                    ),
+                    'authored_on': (
+                        instance.content.authored_on.isoformat()
+                        if instance.content and instance.content.authored_on
+                        else None
+                    ),
                 }
             }
 
@@ -1006,7 +1016,7 @@ class PreviewContentSerializer(serializers.ModelSerializer):
         model = Content
         fields = [
             'id', 'media_type', 'file_details', 'original_title',
-            'original_author', 'uploaded_by', 'url', 'created_at',
+            'original_author', 'uploaded_by', 'url', 'created_at', 'authored_on',
             'has_spanish_subtitles', 'has_spanish_dubbing',
             'favicon', 'has_file_available', 'is_original_uploader', 'can_suggest_file',
             'has_transcript', 'transcript_btc_anchored',
