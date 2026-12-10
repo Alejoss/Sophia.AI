@@ -173,6 +173,7 @@ describe('MainSearch form', () => {
     renderWithProviders(<MainSearch />, { auth: unauthenticatedAuth() });
 
     expect(await screen.findByText(/biblioteca abierta/i)).toBeInTheDocument();
+    expect(screen.queryByText(/libros para todos/i)).not.toBeInTheDocument();
     expect(screen.getByRole('link', { name: /ver todas las colecciones/i })).toHaveAttribute(
       'href',
       '/content/collections/shared',

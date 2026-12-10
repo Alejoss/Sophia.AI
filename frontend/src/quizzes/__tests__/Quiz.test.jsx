@@ -47,6 +47,48 @@ describe('Quiz taking form', () => {
     quizApi.getQuiz.mockResolvedValue(quizFixture);
   });
 
+  it('places Volver to the left of Enviar Cuestionario', async () => {
+    renderWithProviders(<Quiz />);
+
+    const back = await screen.findByRole('button', { name: /^volver$/i });
+    const submit = screen.getByRole('button', { name: /enviar cuestionario/i });
+
+    expect(
+      back.compareDocumentPosition(submit) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+  });
+
+  it('makes continue-to-next-node the filled action after a perfect score', async () => {
+    quizApi.getQuiz.mockResolvedValue({
+      ...quizFixture,
+      next_node: { id: 2, title: 'Los Cypherpunks I', knowledge_path: 9 },
+      user_attempts: [
+        {
+          id: 1,
+          score: 100,
+          completed_on: '2026-12-08T15:00:00Z',
+          answers: [],
+        },
+      ],
+      questions: quizFixture.questions.map(question => ({
+        ...question,
+        correct_answers: [1],
+      })),
+    });
+
+    renderWithProviders(<Quiz />);
+
+    const pathButton = await screen.findByRole('button', {
+      name: /ir al camino de conocimiento/i,
+    });
+    const nextButton = screen.getByRole('button', {
+      name: /continuar al siguiente nodo/i,
+    });
+
+    expect(pathButton).toHaveClass('MuiButton-outlined');
+    expect(nextButton).toHaveClass('MuiButton-contained');
+  });
+
   it('shows a Spanish error when submit fails with an English Axios-like payload', async () => {
     const user = userEvent.setup();
     quizApi.submitQuiz.mockRejectedValue('Request failed with status code 500');

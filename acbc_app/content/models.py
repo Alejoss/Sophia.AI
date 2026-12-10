@@ -80,6 +80,15 @@ class Content(models.Model):
     topics = models.ManyToManyField('Topic', related_name='contents', blank=True)
     
     created_at = models.DateTimeField(auto_now_add=True)
+    # When the work itself was made, as entered by a user. Not the row insert time.
+    authored_on = models.DateField(
+        null=True,
+        blank=True,
+        help_text=(
+            'Calendar date when the work itself was created. Optional, and entered by a user. '
+            'Distinct from created_at, which is when this record was saved.'
+        ),
+    )
 
     def __str__(self):
         return f"Content: {self.original_title}"

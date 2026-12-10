@@ -21,6 +21,7 @@ Complete API reference and usage guides:
 - [Endpoints](api/endpoints.md) - Complete endpoint reference
 - [Transcript ingest](api/transcript-ingest.md) - External worker queue + transcript upsert (S3 / YouTube)
 - [Knowledge-path ingest](api/knowledge-path-ingest.md) - Worker detail for path nodes + transcript/embedding state
+- [Vincent content catalog](api/vincent-content.md) - Collection ids plus thumbnail, card text, and `authored_on` for the local worker
 - [Knowledge-path snapshot readiness](api/knowledge-path-snapshot-readiness.md) - Author/staff publish readiness (JWT)
 - [Transcript certification](hackathon/transcript-anchor.md) - Bitcoin OP_RETURN anchors for transcript `text_hash`
 - [Examples](api/examples.md) - API usage examples
@@ -44,6 +45,7 @@ Deployment guides for different environments:
 Runbooks for external workers and platform features:
 - [Qdrant embeddings](operations/qdrant-embeddings.md) - Embed worker queue/ack + Qdrant Cloud
 - [Topic RAG chat](operations/topic-rag-chat.md) - Authenticated topic consultations
+- [Import a library from S3](operations/import-s3-library.md) - Upload a large lot to the media bucket, then link it to a user library
 
 ### [Development](development/)
 Development guides for different parts of the system:

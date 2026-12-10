@@ -129,12 +129,25 @@ const ContentDisplay = ({
   const formatDate = (dateString) => {
     if (!dateString) return null;
     try {
-      return new Date(dateString).toLocaleDateString(intl);
+      const raw = String(dateString);
+      // Date-only values are calendar dates. Parsing them as UTC shifts the day
+      // for timezones behind UTC.
+      const dateOnly = raw.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+      const date = dateOnly
+        ? new Date(Number(dateOnly[1]), Number(dateOnly[2]) - 1, Number(dateOnly[3]))
+        : new Date(raw);
+      return date.toLocaleDateString(intl);
     } catch (error) {
       console.error("Error formatting date:", error);
       return null;
     }
   };
+
+  // Shown date: the work's own date, then the catalog record, then the file row.
+  const cardDate =
+    contentData.authored_on ||
+    contentData.created_at ||
+    fileDetails?.uploaded_at;
 
   const formatDateTime = (dateString) => {
     if (!dateString) return null;
@@ -1264,12 +1277,10 @@ const ContentDisplay = ({
                   
 
                   {/* Date - Priority: file upload date > content creation date */}
-                  {(fileDetails?.uploaded_at || contentData.created_at) &&
+                  {cardDate &&
                   <Chip
                     icon={<CalendarTodayIcon />}
-                    label={formatDate(
-                      fileDetails?.uploaded_at || contentData.created_at
-                    )}
+                    label={formatDate(cardDate)}
                     size="small"
                     variant="outlined" />
 
@@ -1574,12 +1585,10 @@ const ContentDisplay = ({
                   }
                 }}>
                   {/* Date - Priority: file upload date > content creation date */}
-                  {(fileDetails?.uploaded_at || contentData.created_at) &&
+                  {cardDate &&
                   <Chip
                     icon={<CalendarTodayIcon />}
-                    label={formatDate(
-                      fileDetails?.uploaded_at || contentData.created_at
-                    )}
+                    label={formatDate(cardDate)}
                     size="small"
                     variant="outlined" />
 

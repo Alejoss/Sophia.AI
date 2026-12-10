@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback, useContext } from 'react';
+import React, { useState, useEffect, useCallback, useContext, useRef } from 'react';
 import { useParams, useNavigate, useLocation } from 'react-router-dom';
 import {
     Box,
@@ -6,8 +6,17 @@ import {
     IconButton,
     Button,
     TablePagination,
+    TextField,
+    InputAdornment,
+    FormControl,
+    InputLabel,
+    Select,
+    MenuItem,
+    ToggleButton,
+    ToggleButtonGroup,
 } from '@mui/material';
 import ArrowBackIcon from '@mui/icons-material/ArrowBack';
+import SearchIcon from '@mui/icons-material/Search';
 import { useTranslation } from 'react-i18next';
 import contentApi from '../api/contentApi';
 import { AuthContext } from '../context/AuthContext';
@@ -32,28 +41,63 @@ const Collection = () => {
     const [isOwner, setIsOwner] = useState(false);
     const [ownerUsername, setOwnerUsername] = useState('');
     const [bannerUrl, setBannerUrl] = useState('');
-    const [loading, setLoading] = useState(true);
-    const [error, setError] = useState(null);
+    const [metaLoading, setMetaLoading] = useState(true);
+    const [metaError, setMetaError] = useState(null);
+    const [contentLoading, setContentLoading] = useState(true);
+    const [contentError, setContentError] = useState(null);
     const [page, setPage] = useState(0);
     const [rowsPerPage, setRowsPerPage] = useState(DEFAULT_PAGE_SIZE);
     const [totalCount, setTotalCount] = useState(0);
+    const [searchQuery, setSearchQuery] = useState('');
+    const [searchDebounced, setSearchDebounced] = useState('');
+    const [sortField, setSortField] = useState('name');
+    const [sortOrder, setSortOrder] = useState('asc');
+    const appliedSearch = useRef('');
+    const contentRequestId = useRef(0);
+    const [filtersForCollectionId, setFiltersForCollectionId] = useState(collectionId);
+
+    if (collectionId !== filtersForCollectionId) {
+        setFiltersForCollectionId(collectionId);
+        appliedSearch.current = '';
+        setSearchQuery('');
+        setSearchDebounced('');
+        setSortField('name');
+        setSortOrder('asc');
+        setPage(0);
+    }
+
+    useEffect(() => {
+        const timer = setTimeout(() => {
+            const next = searchQuery.trim();
+            if (appliedSearch.current === next) return;
+            appliedSearch.current = next;
+            setSearchDebounced(next);
+            setPage(0);
+        }, 400);
+        return () => clearTimeout(timer);
+    }, [searchQuery]);
 
     const fetchWatchPage = useCallback(async (page) => {
         const contentData = await contentApi.getCollectionContent(collectionId, {
             page,
             page_size: 24,
+            search: searchDebounced,
+            sort: sortField,
+            order: sortOrder,
         });
         const results = Array.isArray(contentData?.results) ? contentData.results : [];
         return {
             items: results,
             totalPages: contentData?.total_pages ?? 1,
         };
-    }, [collectionId]);
+    }, [collectionId, searchDebounced, sortField, sortOrder]);
     const watch = useWatchSession({ fetchPage: fetchWatchPage });
 
     useEffect(() => {
         const fetchCollectionMeta = async () => {
             try {
+                setMetaLoading(true);
+                setMetaError(null);
                 const collectionInfo = await contentApi.getCollection(collectionId);
                 setCollectionName(collectionInfo.name || t('collections.untitled'));
                 setCollectionDescription(collectionInfo.description || '');
@@ -62,8 +106,9 @@ const Collection = () => {
                 setBannerUrl(collectionInfo.banner || '');
             } catch (err) {
                 console.error('Error fetching collection metadata:', err);
-                setError(err.response?.data?.error || t('collections.fetchError'));
-                setLoading(false);
+                setMetaError(err.response?.data?.error || t('collections.fetchError'));
+            } finally {
+                setMetaLoading(false);
             }
         };
 
@@ -71,13 +116,18 @@ const Collection = () => {
     }, [collectionId, t]);
 
     const loadContentPage = useCallback(async () => {
+        const requestId = ++contentRequestId.current;
         try {
-            setLoading(true);
-            setError(null);
+            setContentLoading(true);
+            setContentError(null);
             const contentData = await contentApi.getCollectionContent(collectionId, {
                 page: page + 1,
                 page_size: rowsPerPage,
+                search: searchDebounced,
+                sort: sortField,
+                order: sortOrder,
             });
+            if (requestId !== contentRequestId.current) return;
             const results = Array.isArray(contentData?.results)
                 ? contentData.results
                 : Array.isArray(contentData)
@@ -88,14 +138,17 @@ const Collection = () => {
                 typeof contentData?.count === 'number' ? contentData.count : results.length
             );
         } catch (err) {
+            if (requestId !== contentRequestId.current) return;
             console.error('Error fetching collection content:', err);
-            setError(
+            setContentError(
                 err.response?.data?.error || t('collections.fetchContentError')
             );
         } finally {
-            setLoading(false);
+            if (requestId === contentRequestId.current) {
+                setContentLoading(false);
+            }
         }
-    }, [collectionId, page, rowsPerPage, t]);
+    }, [collectionId, page, rowsPerPage, searchDebounced, sortField, sortOrder, t]);
 
     useEffect(() => {
         loadContentPage();
@@ -110,10 +163,21 @@ const Collection = () => {
         setPage(0);
     };
 
-    if (loading && content.length === 0 && !error) {
+    const handleSortFieldChange = (event) => {
+        setSortField(event.target.value);
+        setPage(0);
+    };
+
+    const handleSortOrderChange = (event, value) => {
+        if (!value) return;
+        setSortOrder(value);
+        setPage(0);
+    };
+
+    if (metaLoading) {
         return <Typography>{t('collections.loadingContent')}</Typography>;
     }
-    if (error) return <Typography color="error">{error}</Typography>;
+    if (metaError) return <Typography color="error">{metaError}</Typography>;
 
     const handleBack = () => {
         const returnTo = location.state?.from;
@@ -166,7 +230,9 @@ const Collection = () => {
                     )}
                     {totalCount > 0 && (
                         <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5 }}>
-                            {t('collections.elementCount', { value: totalCount })}
+                            {searchDebounced
+                                ? t('collections.searchResultCount', { count: totalCount })
+                                : t('collections.elementCount', { value: totalCount })}
                         </Typography>
                     )}
                 </Box>
@@ -193,46 +259,128 @@ const Collection = () => {
                 ) : null}
             </Box>
 
-            <Box display="grid" gridTemplateColumns="repeat(12, 1fr)" gap={3}>
-                {content.map((contentProfile) => (
-                    <Box
-                        gridColumn={{ xs: 'span 12', sm: 'span 6', md: 'span 4' }}
-                        key={contentProfile.id}
+            <Box
+                sx={{
+                    display: 'flex',
+                    flexWrap: 'wrap',
+                    alignItems: 'center',
+                    gap: 2,
+                    mb: 3,
+                }}
+            >
+                <TextField
+                    placeholder={t('collections.searchPlaceholder')}
+                    value={searchQuery}
+                    onChange={(event) => setSearchQuery(event.target.value)}
+                    size="small"
+                    inputProps={{ 'aria-label': t('collections.searchAria') }}
+                    InputProps={{
+                        startAdornment: (
+                            <InputAdornment position="start">
+                                <SearchIcon color="action" />
+                            </InputAdornment>
+                        ),
+                    }}
+                    sx={{
+                        width: { xs: '100%', sm: 360 },
+                        '& .MuiOutlinedInput-root': {
+                            backgroundColor: 'background.paper',
+                        },
+                    }}
+                />
+                <FormControl size="small" sx={{ minWidth: { xs: '100%', sm: 180 } }}>
+                    <InputLabel id="collection-sort-label">{t('collections.sortBy')}</InputLabel>
+                    <Select
+                        labelId="collection-sort-label"
+                        value={sortField}
+                        label={t('collections.sortBy')}
+                        onChange={handleSortFieldChange}
                     >
-                        <ContentCard
-                            item={contentProfile}
-                            watch={watch}
-                            onOpenDetails={() =>
-                                navigate(
-                                    withReturnPath(
-                                        `/content/${getContentId(contentProfile)}/library?context=library&id=${contentProfile.user}`,
-                                        returnPathFromLocation(location),
-                                    ),
-                                )
-                            }
-                        />
-                    </Box>
-                ))}
+                        <MenuItem value="name">{t('collections.sortName')}</MenuItem>
+                        <MenuItem value="date">{t('collections.sortDate')}</MenuItem>
+                    </Select>
+                </FormControl>
+                <ToggleButtonGroup
+                    exclusive
+                    size="small"
+                    value={sortOrder}
+                    onChange={handleSortOrderChange}
+                    aria-label={t('collections.orderAria')}
+                    sx={{
+                        '& .MuiToggleButton-root': {
+                            color: 'text.primary',
+                            backgroundColor: 'background.paper',
+                            borderColor: 'divider',
+                            px: 1.5,
+                            '&.Mui-selected': {
+                                backgroundColor: 'primary.main',
+                                color: 'primary.contrastText',
+                                '&:hover': {
+                                    backgroundColor: 'primary.dark',
+                                },
+                            },
+                        },
+                    }}
+                >
+                    <ToggleButton value="asc">{t('collections.orderAsc')}</ToggleButton>
+                    <ToggleButton value="desc">{t('collections.orderDesc')}</ToggleButton>
+                </ToggleButtonGroup>
             </Box>
 
-            {content.length === 0 && !loading && (
-                <Typography variant="body1" color="text.secondary" align="center" sx={{ mt: 4 }}>
-                    {t('collections.emptyContent')}
+            {contentError && (
+                <Typography color="error" sx={{ mb: 2 }}>
+                    {contentError}
                 </Typography>
             )}
 
-            {totalCount > 0 && (
-                <TablePagination
-                    component="div"
-                    count={totalCount}
-                    page={page}
-                    onPageChange={handleChangePage}
-                    rowsPerPage={rowsPerPage}
-                    onRowsPerPageChange={handleChangeRowsPerPage}
-                    rowsPerPageOptions={[24, 48, 96]}
-                    labelRowsPerPage={t('pagination.rowsPerPage')}
-                    sx={{ mt: 2 }}
-                />
+            {contentLoading ? (
+                <Typography>{t('collections.loadingContent')}</Typography>
+            ) : (
+                <>
+                    <Box display="grid" gridTemplateColumns="repeat(12, 1fr)" gap={3}>
+                        {content.map((contentProfile) => (
+                            <Box
+                                gridColumn={{ xs: 'span 12', sm: 'span 6', md: 'span 4' }}
+                                key={contentProfile.id}
+                            >
+                                <ContentCard
+                                    item={contentProfile}
+                                    watch={watch}
+                                    onOpenDetails={() =>
+                                        navigate(
+                                            withReturnPath(
+                                                `/content/${getContentId(contentProfile)}/library?context=library&id=${contentProfile.user}`,
+                                                returnPathFromLocation(location),
+                                            ),
+                                        )
+                                    }
+                                />
+                            </Box>
+                        ))}
+                    </Box>
+
+                    {content.length === 0 && (
+                        <Typography variant="body1" color="text.secondary" align="center" sx={{ mt: 4 }}>
+                            {searchDebounced
+                                ? t('collections.emptySearch')
+                                : t('collections.emptyContent')}
+                        </Typography>
+                    )}
+
+                    {totalCount > 0 && (
+                        <TablePagination
+                            component="div"
+                            count={totalCount}
+                            page={page}
+                            onPageChange={handleChangePage}
+                            rowsPerPage={rowsPerPage}
+                            onRowsPerPageChange={handleChangeRowsPerPage}
+                            rowsPerPageOptions={[24, 48, 96]}
+                            labelRowsPerPage={t('pagination.rowsPerPage')}
+                            sx={{ mt: 2 }}
+                        />
+                    )}
+                </>
             )}
             <InlineContentStage
                 watch={watch}

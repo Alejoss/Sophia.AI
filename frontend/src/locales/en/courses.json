@@ -331,7 +331,7 @@
     "login": "Sign in",
     "enroll": "Enroll",
     "backToLanding": "Back to the course page",
-    "backToCourse": "Back to «{{title}}»",
+    "backToCourse": "Back to the classroom of {{title}}",
     "taglineFallback": "The course classroom.",
     "seeLess": "See less",
     "seeMore": "See more",

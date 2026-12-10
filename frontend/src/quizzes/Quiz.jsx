@@ -249,7 +249,7 @@ const Quiz = () => {
                   justifyContent="center"
                 >
                   <Button
-                    variant="contained"
+                    variant={quiz.next_node ? 'outlined' : 'contained'}
                     color="primary"
                     onClick={() =>
                       navigate(`/knowledge_path/${quiz.knowledge_path}${experienceQS}`)
@@ -259,7 +259,7 @@ const Quiz = () => {
                   </Button>
                   {quiz.next_node && (
                     <Button
-                      variant="outlined"
+                      variant="contained"
                       color="primary"
                       onClick={() =>
                         navigate(
@@ -588,15 +588,6 @@ const Quiz = () => {
           sx={{ mt: 1 }}
         >
           <Button
-            type="submit"
-            variant="contained"
-            color="primary"
-            disabled={submitted || attemptsExhausted}
-            sx={{ minWidth: { xs: '100%', sm: 200 } }}
-          >
-            {attemptsExhausted ? t('noAttemptsLeft') : t('submit')}
-          </Button>
-          <Button
             type="button"
             variant="outlined"
             color="inherit"
@@ -604,6 +595,15 @@ const Quiz = () => {
             sx={{ minWidth: { xs: '100%', sm: 160 } }}
           >
             {t('back')}
+          </Button>
+          <Button
+            type="submit"
+            variant="contained"
+            color="primary"
+            disabled={submitted || attemptsExhausted}
+            sx={{ minWidth: { xs: '100%', sm: 200 } }}
+          >
+            {attemptsExhausted ? t('noAttemptsLeft') : t('submit')}
           </Button>
         </Stack>
       </Box>

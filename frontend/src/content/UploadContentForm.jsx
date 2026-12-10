@@ -42,6 +42,7 @@ import { useTranslation } from 'react-i18next';
 import { getMediaType } from './mediaTypeFromFile';
 import i18n from '../i18n';
 import { applyApiErrorsToForm } from '../utils/apiFormErrors';
+import AuthoredOnField from './AuthoredOnField';
 import { bindMuiRhfField } from '../utils/muiRhfField';
 
 // URL Preview Component
@@ -197,6 +198,14 @@ const createSchema = () => yup.object({
   }),
   title: yup.string().max(255, () => i18n.t('content:upload.titleMax')),
   author: yup.string().max(255, () => i18n.t('content:upload.authorMax')),
+  authored_on: yup
+    .string()
+    .nullable()
+    .test(
+      'iso-date',
+      () => i18n.t('content:upload.authoredOnInvalid'),
+      (value) => !value || /^\d{4}-\d{2}-\d{2}$/.test(value),
+    ),
   has_spanish_subtitles: yup.boolean(),
   has_spanish_dubbing: yup.boolean(),
   is_producer: yup.boolean(),
@@ -254,6 +263,7 @@ const UploadContentForm = ({ onContentUploaded, onFileSelected, initialData = nu
     defaultValues: {
       title: initialData?.title || '',
       author: initialData?.author || '',
+      authored_on: initialData?.authored_on || null,
       has_spanish_subtitles: initialData?.has_spanish_subtitles || false,
       has_spanish_dubbing: initialData?.has_spanish_dubbing || false,
       is_producer: false,
@@ -345,6 +355,7 @@ const UploadContentForm = ({ onContentUploaded, onFileSelected, initialData = nu
       // Set form values
       setValue('title', initialData.title || '');
       setValue('author', initialData.author || '');
+      setValue('authored_on', initialData.authored_on || null);
       setValue('media_type', initialData.media_type || '');
       setValue('url', initialData.url || '');
       setValue('has_spanish_subtitles', initialData.has_spanish_subtitles || false);
@@ -482,6 +493,7 @@ const UploadContentForm = ({ onContentUploaded, onFileSelected, initialData = nu
               media_type: mediaType,
               title: data.title || '',
               author: data.author || '',
+              authored_on: data.authored_on || null,
               has_spanish_subtitles: data.has_spanish_subtitles ?? false,
               has_spanish_dubbing: data.has_spanish_dubbing ?? false,
               personalNote: '',
@@ -518,6 +530,7 @@ const UploadContentForm = ({ onContentUploaded, onFileSelected, initialData = nu
             media_type: data.media_type,
             original_title: data.title || '',
             original_author: data.author || '',
+            authored_on: data.authored_on || null,
             url: data.url,
             has_spanish_subtitles: data.has_spanish_subtitles ?? false,
             has_spanish_dubbing: data.has_spanish_dubbing ?? false
@@ -551,6 +564,9 @@ const UploadContentForm = ({ onContentUploaded, onFileSelected, initialData = nu
           formData.append('is_visible', 'true');
           formData.append('title', data.title || '');
           formData.append('author', data.author || '');
+          if (data.authored_on) {
+            formData.append('authored_on', data.authored_on);
+          }
           formData.append('has_spanish_subtitles', String(data.has_spanish_subtitles ?? false));
           formData.append('has_spanish_dubbing', String(data.has_spanish_dubbing ?? false));
           if (previewData) {
@@ -574,6 +590,7 @@ const UploadContentForm = ({ onContentUploaded, onFileSelected, initialData = nu
               media_type: mediaType,
               title: data.title || '',
               author: data.author || '',
+              authored_on: data.authored_on || null,
               has_spanish_subtitles: data.has_spanish_subtitles ?? false,
               has_spanish_dubbing: data.has_spanish_dubbing ?? false,
               personalNote: data.personalNote,
@@ -954,6 +971,22 @@ const UploadContentForm = ({ onContentUploaded, onFileSelected, initialData = nu
                   helperText={errors.title?.message} />
                 
                 </FormControl>
+                <Box sx={{ mt: 2 }}>
+                  <Controller
+                    name="authored_on"
+                    control={control}
+                    render={({ field }) => (
+                      <AuthoredOnField
+                        value={field.value}
+                        onChange={(next) => {
+                          field.onChange(next);
+                          setHasSavedSuccessfully(false);
+                        }}
+                        error={errors.authored_on?.message}
+                      />
+                    )}
+                  />
+                </Box>
               </Box>
             </Collapse>
           </Box> :
@@ -985,6 +1018,20 @@ const UploadContentForm = ({ onContentUploaded, onFileSelected, initialData = nu
               helperText={errors.title?.message} />
             
             </FormControl>
+            <Controller
+              name="authored_on"
+              control={control}
+              render={({ field }) => (
+                <AuthoredOnField
+                  value={field.value}
+                  onChange={(next) => {
+                    field.onChange(next);
+                    setHasSavedSuccessfully(false);
+                  }}
+                  error={errors.authored_on?.message}
+                />
+              )}
+            />
           </>
         }
 

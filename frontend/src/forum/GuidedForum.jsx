@@ -500,7 +500,6 @@ export const GuidedForumQuestion = ({
           readOnly={!canAnswer || closed}
           hideComments={!canSeeAnswers}
           hideForm={Boolean(question.has_answered)}
-          hideFormNotice={t('forum.alreadyPosted')}
           onAfterMutate={load}
           title={t('forum.answersTitle')}
           placeholder={t('forum.answerPlaceholder')}

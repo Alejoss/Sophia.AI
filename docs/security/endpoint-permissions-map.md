@@ -88,8 +88,13 @@ Objects must have `author` (FK to User). Used for:
 | POST | `/api/profiles/newsletter/unsubscribe-links/` | `VINCENT_API_KEY` via `X-Vincent-Key` or `Authorization: Bearer` (legacy `TRANSCRIPT_INGEST_API_KEY` only while the Vincent key is unset) |
 | POST | `/api/profiles/newsletter/subscribers/sync/` | same Vincent key; body `mode` is `replace` or `upsert` |
 | GET | `/api/profiles/newsletter/subscribers/all/` | same Vincent key; `status` is `active`, `inactive`, or `all` |
+| POST | `/api/content/agent/topics/<pk>/upload/presign/` | same Vincent key; actor user must be topic creator or moderator |
+| POST | `/api/content/agent/topics/<pk>/upload/confirm/` | same Vincent key; creates content for `VINCENT_ACTOR_USER_ID` |
+| PATCH | `/api/content/agent/content-profiles/<content_profile_id>/` | same Vincent key; any profile. Thumbnail, card text, and shared `authored_on` |
 
-Not a user JWT. An empty or wrong key returns **403**. Transcript ingest contract: [transcript-ingest.md](../api/transcript-ingest.md). Newsletter link lookup: [email-features.md](../deployment/email-features.md).
+Not a user JWT. An empty or wrong key returns **403**. Transcript ingest contract: [transcript-ingest.md](../api/transcript-ingest.md). Collection lookup and the profile update: [vincent-content.md](../api/vincent-content.md). Newsletter link lookup: [email-features.md](../deployment/email-features.md).
+
+`GET /api/content/collections/<id>/content/` is public for a public collection and does not accept the Vincent key. A private collection is **404** without the owner's session.
 
 ## Transcript certification (Bitcoin)
 

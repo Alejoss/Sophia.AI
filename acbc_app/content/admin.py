@@ -42,7 +42,7 @@ class GroupAdmin(admin.ModelAdmin):
 
 @admin.register(Content)
 class ContentAdmin(admin.ModelAdmin):
-    list_display = ['id', 'media_type', 'uploaded_by']
+    list_display = ['id', 'media_type', 'uploaded_by', 'authored_on']
     list_filter = ['media_type']
     search_fields = ['id']
 

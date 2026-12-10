@@ -289,6 +289,33 @@ class ContentAPITests(APITestCase):
         uploaded_content = Content.objects.exclude(id=self.content.id).first()
         self.assertTrue(uploaded_content.has_spanish_subtitles)
         self.assertTrue(uploaded_content.has_spanish_dubbing)
+        self.assertIsNone(uploaded_content.authored_on)
+
+    def test_upload_content_stores_optional_authored_on(self):
+        url = reverse('content:upload_content')
+        response = self.client.post(url, {
+            'url': 'https://example.com/work',
+            'media_type': 'TEXT',
+            'title': 'Dated work',
+            'author': 'Author',
+            'authored_on': '2020-05-19',
+        }, format='multipart')
+        self.assertEqual(response.status_code, status.HTTP_201_CREATED)
+        uploaded = Content.objects.exclude(id=self.content.id).get()
+        self.assertEqual(uploaded.authored_on.isoformat(), '2020-05-19')
+
+    def test_upload_content_rejects_invalid_authored_on(self):
+        url = reverse('content:upload_content')
+        before = Content.objects.count()
+        response = self.client.post(url, {
+            'url': 'https://example.com/work',
+            'media_type': 'TEXT',
+            'title': 'Bad date',
+            'authored_on': '19-05-2020',
+        }, format='multipart')
+        self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
+        self.assertIn('authored_on', response.data)
+        self.assertEqual(Content.objects.count(), before)
 
     def test_create_content_profile(self):
         """Test the direct model creation - the API tests are still being debugged"""
@@ -561,6 +588,47 @@ class ContentAPITests(APITestCase):
         response = self.client.put(update_url, data, format='json')
         self.assertEqual(response.status_code, status.HTTP_403_FORBIDDEN)
         self.assertIn('No se puede cambiar la fuente de este contenido', response.data['error'])
+
+    def test_uploader_can_set_authored_on_when_source_is_locked(self):
+        other_user = User.objects.create_user(
+            username='datedependent',
+            email='datedependent@example.com',
+            password='testpass123',
+        )
+        ContentProfile.objects.create(
+            content=self.content,
+            user=other_user,
+            title='Dependent Profile',
+        )
+        update_url = f'/api/content/content_update/{self.content.id}/'
+        response = self.client.put(update_url, {'authored_on': '2019-08-12'}, format='json')
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        self.assertEqual(response.data['authored_on'], '2019-08-12')
+        self.content.refresh_from_db()
+        self.assertEqual(self.content.authored_on.isoformat(), '2019-08-12')
+
+        cleared = self.client.put(update_url, {'authored_on': None}, format='json')
+        self.assertEqual(cleared.status_code, status.HTTP_200_OK)
+        self.content.refresh_from_db()
+        self.assertIsNone(self.content.authored_on)
+
+    def test_other_profile_owner_cannot_set_authored_on(self):
+        other_user = User.objects.create_user(
+            username='notuploader',
+            email='notuploader@example.com',
+            password='testpass123',
+        )
+        ContentProfile.objects.create(
+            content=self.content,
+            user=other_user,
+            title='Borrowed',
+        )
+        self.client.force_authenticate(user=other_user)
+        update_url = f'/api/content/content_update/{self.content.id}/'
+        response = self.client.put(update_url, {'authored_on': '2019-08-12'}, format='json')
+        self.assertEqual(response.status_code, status.HTTP_403_FORBIDDEN)
+        self.content.refresh_from_db()
+        self.assertIsNone(self.content.authored_on)
 
     def test_get_content_detail_library_context_does_not_leak_other_user_profile(self):
         """Test library context cannot request another user's private content profile."""
@@ -1127,6 +1195,169 @@ class PublicCollectionsAPITests(APITestCase):
         self.assertIn('count', response.data)
         ids = {row['id'] for row in response.data['results']}
         self.assertSetEqual(ids, {self.profile_visible.id, self.profile_hidden.id})
+
+    def _stamp(self, model, pk, **fields):
+        model.objects.filter(pk=pk).update(**fields)
+
+    def _add_collection_item(
+        self, *, title, original_title, created_at, author='', note='',
+        uploaded_at=None, authored_on=None,
+    ):
+        content = Content.objects.create(
+            uploaded_by=self.owner,
+            media_type='TEXT',
+            original_title=original_title,
+            original_author='Original Author',
+        )
+        self._stamp(Content, content.pk, created_at=created_at)
+        if authored_on is not None:
+            self._stamp(Content, content.pk, authored_on=authored_on)
+        if uploaded_at is not None:
+            details = FileDetails.objects.create(content=content)
+            self._stamp(FileDetails, details.pk, uploaded_at=uploaded_at)
+        return ContentProfile.objects.create(
+            content=content,
+            user=self.owner,
+            collection=self.collection,
+            title=title,
+            author=author,
+            personal_note=note,
+            is_visible=True,
+        )
+
+    def test_collection_content_defaults_to_name_ascending(self):
+        now = timezone.now()
+        apple = self._add_collection_item(
+            title='Apple',
+            original_title='zzz apple original',
+            created_at=now,
+        )
+        blank_title = self._add_collection_item(
+            title='',
+            original_title='Middle',
+            created_at=now,
+        )
+        zebra = self._add_collection_item(
+            title='zebra',
+            original_title='aaa zebra original',
+            created_at=now - timedelta(days=30),
+        )
+        self.client.force_authenticate(user=self.owner)
+        url = reverse('content:collection-content', args=[self.collection.id])
+
+        default = self.client.get(url)
+        explicit = self.client.get(url, {'sort': 'name', 'order': 'asc'})
+        self.assertEqual(default.status_code, status.HTTP_200_OK)
+        self.assertEqual(
+            [row['id'] for row in default.data['results']],
+            [row['id'] for row in explicit.data['results']],
+        )
+        self.assertEqual(
+            [row['title'] for row in default.data['results']],
+            ['Apple', 'Hidden item', 'Middle', 'Visible item', 'zebra'],
+        )
+        self.assertEqual(
+            [row['id'] for row in default.data['results']],
+            [apple.id, self.profile_hidden.id, blank_title.id, self.profile_visible.id, zebra.id],
+        )
+
+        paged = self.client.get(url, {'sort': 'name', 'order': 'asc', 'page_size': 2})
+        self.assertEqual(
+            [row['title'] for row in paged.data['results']],
+            ['Apple', 'Hidden item'],
+        )
+        page_two = self.client.get(url, {'sort': 'name', 'order': 'asc', 'page_size': 2, 'page': 2})
+        self.assertEqual(
+            [row['title'] for row in page_two.data['results']],
+            ['Middle', 'Visible item'],
+        )
+
+        descending = self.client.get(url, {'sort': 'name', 'order': 'desc'})
+        self.assertEqual(
+            [row['title'] for row in descending.data['results']],
+            ['zebra', 'Visible item', 'Middle', 'Hidden item', 'Apple'],
+        )
+
+    def test_collection_content_sorts_by_card_date(self):
+        now = timezone.now()
+        # The card date is authored_on even when the record and the file are newer.
+        authored = self._add_collection_item(
+            title='Authored',
+            original_title='Authored',
+            created_at=now,
+            uploaded_at=now,
+            authored_on=(now - timedelta(days=20)).date(),
+        )
+        # Without authored_on, the card uses created_at and ignores uploaded_at.
+        created = self._add_collection_item(
+            title='Created',
+            original_title='Created',
+            created_at=now - timedelta(days=10),
+            uploaded_at=now - timedelta(days=30),
+        )
+        newer = self._add_collection_item(
+            title='Newer',
+            original_title='Newer',
+            created_at=now - timedelta(days=1),
+        )
+        self.client.force_authenticate(user=self.owner)
+        url = reverse('content:collection-content', args=[self.collection.id])
+
+        ascending = self.client.get(url, {'sort': 'date', 'order': 'asc'})
+        self.assertEqual(ascending.status_code, status.HTTP_200_OK)
+        ids = [row['id'] for row in ascending.data['results']]
+        self.assertLess(ids.index(authored.id), ids.index(created.id))
+        self.assertLess(ids.index(created.id), ids.index(newer.id))
+        self.assertLess(ids.index(newer.id), ids.index(self.profile_visible.id))
+        authored_row = next(row for row in ascending.data['results'] if row['id'] == authored.id)
+        self.assertEqual(
+            authored_row['content']['authored_on'],
+            (now - timedelta(days=20)).date().isoformat(),
+        )
+
+        descending = self.client.get(url, {'sort': 'date', 'order': 'desc'})
+        desc_ids = [row['id'] for row in descending.data['results']]
+        self.assertLess(desc_ids.index(newer.id), desc_ids.index(created.id))
+        self.assertLess(desc_ids.index(created.id), desc_ids.index(authored.id))
+
+    def test_collection_content_search_matches_visible_text_only(self):
+        now = timezone.now()
+        noted = self._add_collection_item(
+            title='Plain title',
+            original_title='Plain original',
+            created_at=now,
+            author='Milei',
+            note='nota secreta',
+        )
+        self.client.force_authenticate(user=self.owner)
+        url = reverse('content:collection-content', args=[self.collection.id])
+
+        by_author = self.client.get(url, {'search': 'milei'})
+        self.assertEqual(by_author.status_code, status.HTTP_200_OK)
+        self.assertEqual([row['id'] for row in by_author.data['results']], [noted.id])
+
+        by_note = self.client.get(url, {'search': 'SECRETA'})
+        self.assertEqual([row['id'] for row in by_note.data['results']], [noted.id])
+
+        by_original = self.client.get(url, {'search': 'Doc A'})
+        self.assertEqual(
+            [row['id'] for row in by_original.data['results']],
+            [self.profile_visible.id],
+        )
+
+        self.client.force_authenticate(user=self.viewer)
+        hidden = self.client.get(url, {'search': 'Hidden'})
+        self.assertEqual(hidden.status_code, status.HTTP_200_OK)
+        self.assertEqual(hidden.data['results'], [])
+        self.assertEqual(hidden.data['count'], 0)
+
+    def test_collection_content_rejects_invalid_sort_and_order(self):
+        self.client.force_authenticate(user=self.owner)
+        url = reverse('content:collection-content', args=[self.collection.id])
+        bad_sort = self.client.get(url, {'sort': 'author'})
+        self.assertEqual(bad_sort.status_code, status.HTTP_400_BAD_REQUEST)
+        bad_order = self.client.get(url, {'order': 'sideways'})
+        self.assertEqual(bad_order.status_code, status.HTTP_400_BAD_REQUEST)
 
     def test_private_collection_not_visible_to_viewer(self):
         self.collection.is_public = False
