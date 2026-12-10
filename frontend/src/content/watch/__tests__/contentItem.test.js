@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { getContentId, resolveCardAction } from '../contentItem';
+import { getContentId, getDurationLabel, resolveCardAction } from '../contentItem';
 
 function profile(content, extra = {}) {
   return {
@@ -11,6 +11,27 @@ function profile(content, extra = {}) {
     content,
   };
 }
+
+describe('getDurationLabel', () => {
+  it('reads milliseconds from a library profile and from a topic row', () => {
+    const libraryRow = profile({
+      id: 4,
+      media_type: 'VIDEO',
+      original_title: 'Tema',
+      duration_ms: 1_259_000,
+    });
+    const topicRow = {
+      id: 4,
+      media_type: 'VIDEO',
+      original_title: 'Tema',
+      duration_ms: 90_000,
+      selected_profile: { title: 'Tema' },
+    };
+    expect(getDurationLabel(libraryRow)).toBe('20:59');
+    expect(getDurationLabel(topicRow)).toBe('1:30');
+    expect(getDurationLabel(profile({ id: 5, media_type: 'VIDEO', original_title: 'Sin tiempo' }))).toBeNull();
+  });
+});
 
 describe('resolveCardAction', () => {
   it('reads the content id from a library profile and from a topic row', () => {

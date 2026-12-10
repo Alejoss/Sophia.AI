@@ -192,4 +192,54 @@ describe('ContentDisplay', () => {
     expect(onOpenDetails).toHaveBeenCalledTimes(1);
     expect(onOpen).toHaveBeenCalledTimes(1);
   });
+
+  it('shows the stored duration on a card and hides it when the length is missing', () => {
+    const content = {
+      id: 21,
+      title: 'Capítulo I',
+      author: 'Alejandro',
+      content: {
+        id: 8,
+        media_type: 'VIDEO',
+        original_title: 'Capítulo I',
+        duration_ms: 1_259_000,
+        url: 'https://youtu.be/abcdefghijk',
+      },
+    };
+
+    const { rerender } = render(
+      <AuthContext.Provider value={mockAuthValue}>
+        <MemoryRouter>
+          <ContentDisplay content={content} variant="card" />
+        </MemoryRouter>
+      </AuthContext.Provider>,
+    );
+
+    expect(screen.getByLabelText('Duración 20:59')).toHaveTextContent('20:59');
+
+    rerender(
+      <AuthContext.Provider value={mockAuthValue}>
+        <MemoryRouter>
+          <ContentDisplay
+            content={{ ...content, content: { ...content.content, duration_ms: null } }}
+            variant="card"
+          />
+        </MemoryRouter>
+      </AuthContext.Provider>,
+    );
+
+    expect(screen.queryByLabelText(/duración/i)).not.toBeInTheDocument();
+  });
+
+  it('shows the stored duration in the detailed metadata', () => {
+    renderContentDisplay({
+      id: 22,
+      media_type: 'VIDEO',
+      original_title: 'Capítulo I',
+      duration_ms: 1_259_000,
+      url: 'https://youtu.be/abcdefghijk',
+    });
+
+    expect(screen.getByText('Duración: 20:59')).toBeInTheDocument();
+  });
 });

@@ -178,7 +178,7 @@ content row, so a change is visible from every library that has that content.
 | `is_visible` | Profile | `false` is **403** unless this profile is (or is being set as) the producer. |
 | `is_producer` | Profile | Boolean. |
 | `authored_on` | Content | `YYYY-MM-DD`. `null` or `""` clears it. Any other text is **400**. |
-| `duration_ms` | Content | Playback length in whole milliseconds. `1259000` is 20 minutes and 59 seconds. `null` or `""` clears it. Decimals, negative numbers, and other text are **400**. |
+| `duration_ms` | Content | Playback length in whole milliseconds. `1259000` is 20 minutes and 59 seconds. `null` or `""` clears it. Decimals, negative numbers, and other text are **400**. When set, cards and the player show it. |
 | `original_title` | Content | Shared title. Blank clears it. Max 255 characters. |
 | `original_author` | Content | Shared author. Blank clears it. Max 255 characters. |
 

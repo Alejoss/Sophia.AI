@@ -460,6 +460,8 @@
     "downloadFile": "Descargar archivo",
     "signInToDownload": "Inicia sesión para descargar",
     "fileSize": "Tamaño del archivo: {{size}}",
+    "duration": "Duración: {{time}}",
+    "durationAria": "Duración {{time}}",
     "profileCreated": "Perfil creado el: {{date}}",
     "copyUrl": "Copiar URL - {{site}}",
     "sharedBy": "Compartido por",
