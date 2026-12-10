@@ -89,6 +89,15 @@ class Content(models.Model):
             'Distinct from created_at, which is when this record was saved.'
         ),
     )
+    # Playback length for video and audio. Null until a worker records it.
+    duration_ms = models.PositiveIntegerField(
+        null=True,
+        blank=True,
+        help_text=(
+            'Playback length in milliseconds. Shared by every profile of this content. '
+            'Null until recorded.'
+        ),
+    )
 
     def __str__(self):
         return f"Content: {self.original_title}"

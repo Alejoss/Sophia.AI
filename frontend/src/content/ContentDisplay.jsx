@@ -34,6 +34,7 @@ import VisibilityOffIcon from "@mui/icons-material/VisibilityOff";
 import ThumbUpIcon from "@mui/icons-material/ThumbUp";
 import ThumbDownIcon from "@mui/icons-material/ThumbDown";
 import CalendarTodayIcon from "@mui/icons-material/CalendarToday";
+import AccessTimeIcon from "@mui/icons-material/AccessTime";
 import StorageIcon from "@mui/icons-material/Storage";
 import FolderIcon from "@mui/icons-material/Folder";
 import SearchIcon from "@mui/icons-material/Search";
@@ -51,6 +52,8 @@ import {
   buildListingThumbnailSources,
   buildMediaPreviewThumbnailSources } from
 "./ContentListingThumbnail";
+import DurationBadge from "./DurationBadge";
+import { formatDurationMs } from "./formatDuration";
 
 const ContentDisplay = ({
   content,
@@ -148,6 +151,7 @@ const ContentDisplay = ({
     contentData.authored_on ||
     contentData.created_at ||
     fileDetails?.uploaded_at;
+  const durationLabel = formatDurationMs(contentData.duration_ms);
 
   const formatDateTime = (dateString) => {
     if (!dateString) return null;
@@ -459,7 +463,8 @@ const ContentDisplay = ({
                   borderRadius: 0.5,
                   overflow: "hidden",
                   border: "1px solid",
-                  borderColor: "divider"
+                  borderColor: "divider",
+                  position: "relative"
                 }}>
                 
                 <SequentialThumbnail
@@ -471,6 +476,7 @@ const ContentDisplay = ({
                       {t("display.videoUnavailable")}
                     </Typography>
                   } />
+                <DurationBadge durationMs={contentData.duration_ms} />
                 
               </Box>);
 
@@ -530,7 +536,8 @@ const ContentDisplay = ({
                   borderRadius: 0.5,
                   overflow: "hidden",
                   border: "1px solid",
-                  borderColor: "divider"
+                  borderColor: "divider",
+                  position: "relative"
                 }}>
                 
                 <SequentialThumbnail
@@ -542,6 +549,7 @@ const ContentDisplay = ({
                       {t("display.audioUnavailable")}
                     </Typography>
                   } />
+                <DurationBadge durationMs={contentData.duration_ms} />
                 
               </Box>);
 
@@ -793,6 +801,15 @@ const ContentDisplay = ({
                   </Box>
                 }
 
+                {durationLabel &&
+                <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
+                    <AccessTimeIcon fontSize="small" color="action" />
+                    <Typography variant="body2" color="text.primary">
+                      {t("display.duration", { time: durationLabel })}
+                    </Typography>
+                  </Box>
+                }
+
                 {hasFileAvailable && fileDetails?.file_size != null && Number.isFinite(Number(fileDetails.file_size)) &&
                 <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
                     <StorageIcon fontSize="small" color="action" />
@@ -1027,6 +1044,7 @@ const ContentDisplay = ({
                     sx={{ fontSize: "0.75rem" }}>
                     
                     {contentData.media_type}
+                    {durationLabel ? ` · ${durationLabel}` : ""}
                   </Typography>
                 </Box>
                 {showActions && additionalActions &&
@@ -1144,6 +1162,7 @@ const ContentDisplay = ({
                   borderColor: "divider",
                   flexShrink: 0,
                   boxShadow: 1,
+                  position: "relative",
                   "& img": {
                     transition: "transform 0.2s ease-in-out",
                     cursor: "pointer"
@@ -1168,6 +1187,7 @@ const ContentDisplay = ({
                   })}
                   fallback={getMediaTypeIcon(contentData)}
                   loading="lazy" />
+                <DurationBadge durationMs={contentData.duration_ms} />
                 
               </Box>
 
@@ -1503,7 +1523,9 @@ const ContentDisplay = ({
                   display: "flex",
                   alignItems: "center",
                   justifyContent: "center",
-                  bgcolor: "background.paper"
+                  bgcolor: "background.paper",
+                  position: "relative",
+                  overflow: "hidden"
                 }}>
                 
                 <SequentialThumbnail
@@ -1522,6 +1544,7 @@ const ContentDisplay = ({
                   })}
                   fallback={getMediaTypeIcon(contentData)}
                   loading="lazy" />
+                <DurationBadge durationMs={contentData.duration_ms} />
                 
               </CardMedia>
               <CardContent sx={{

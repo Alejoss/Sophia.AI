@@ -612,6 +612,19 @@ class ContentAPITests(APITestCase):
         self.content.refresh_from_db()
         self.assertIsNone(self.content.authored_on)
 
+    def test_content_update_does_not_write_duration_ms(self):
+        update_url = f'/api/content/content_update/{self.content.id}/'
+        response = self.client.put(
+            update_url,
+            {'duration_ms': 1_259_000, 'original_title': 'Titulo editado'},
+            format='json',
+        )
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        self.assertIsNone(response.data['duration_ms'])
+        self.content.refresh_from_db()
+        self.assertIsNone(self.content.duration_ms)
+        self.assertEqual(self.content.original_title, 'Titulo editado')
+
     def test_other_profile_owner_cannot_set_authored_on(self):
         other_user = User.objects.create_user(
             username='notuploader',

@@ -90,7 +90,7 @@ Objects must have `author` (FK to User). Used for:
 | GET | `/api/profiles/newsletter/subscribers/all/` | same Vincent key; `status` is `active`, `inactive`, or `all` |
 | POST | `/api/content/agent/topics/<pk>/upload/presign/` | same Vincent key; actor user must be topic creator or moderator |
 | POST | `/api/content/agent/topics/<pk>/upload/confirm/` | same Vincent key; creates content for `VINCENT_ACTOR_USER_ID` |
-| PATCH | `/api/content/agent/content-profiles/<content_profile_id>/` | same Vincent key; any profile. Thumbnail, card text, and shared `authored_on` |
+| PATCH | `/api/content/agent/content-profiles/<content_profile_id>/` | same Vincent key; any profile. Thumbnail, card text, shared `authored_on`, and shared `duration_ms` |
 
 Not a user JWT. An empty or wrong key returns **403**. Transcript ingest contract: [transcript-ingest.md](../api/transcript-ingest.md). Collection lookup and the profile update: [vincent-content.md](../api/vincent-content.md). Newsletter link lookup: [email-features.md](../deployment/email-features.md).
 

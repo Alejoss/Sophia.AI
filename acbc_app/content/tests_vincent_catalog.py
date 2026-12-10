@@ -108,6 +108,63 @@ class VincentContentProfileUpdateAPITests(APITestCase):
         self.assertEqual(self.content.original_author, 'Ayn Rand')
         self.assertEqual(self.content.media_type, 'TEXT')
 
+    def test_sets_shared_duration_in_milliseconds(self):
+        response = self.client.patch(
+            self.url,
+            {'duration_ms': 1_259_000},
+            format='json',
+            **self.auth,
+        )
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        self.assertEqual(response.data['content']['duration_ms'], 1_259_000)
+        self.assertEqual(response.data['content']['id'], self.content.id)
+        self.content.refresh_from_db()
+        self.profile.refresh_from_db()
+        self.assertEqual(self.content.duration_ms, 1_259_000)
+        self.assertEqual(self.profile.title, 'Titulo en la coleccion')
+
+    def test_duration_ms_accepts_a_digit_string(self):
+        response = self.client.patch(
+            self.url,
+            {'duration_ms': '90000'},
+            format='json',
+            **self.auth,
+        )
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        self.content.refresh_from_db()
+        self.assertEqual(self.content.duration_ms, 90_000)
+
+    def test_blank_duration_clears_it(self):
+        self.content.duration_ms = 90_000
+        self.content.save(update_fields=['duration_ms'])
+        response = self.client.patch(
+            self.url,
+            {'duration_ms': None},
+            format='json',
+            **self.auth,
+        )
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        self.assertIsNone(response.data['content']['duration_ms'])
+        self.content.refresh_from_db()
+        self.assertIsNone(self.content.duration_ms)
+
+    def test_invalid_duration_changes_nothing(self):
+        self.content.duration_ms = 90_000
+        self.content.save(update_fields=['duration_ms'])
+        for bad in (12.5, -1, '20:59', True):
+            response = self.client.patch(
+                self.url,
+                {'duration_ms': bad, 'title': 'No deberia guardarse'},
+                format='json',
+                **self.auth,
+            )
+            self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST, bad)
+            self.assertIn('duration_ms', response.data)
+        self.profile.refresh_from_db()
+        self.content.refresh_from_db()
+        self.assertEqual(self.profile.title, 'Titulo en la coleccion')
+        self.assertEqual(self.content.duration_ms, 90_000)
+
     def test_blank_authored_on_clears_the_date(self):
         self.content.authored_on = '1957-10-10'
         self.content.save(update_fields=['authored_on'])

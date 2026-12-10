@@ -17,7 +17,8 @@ import { Video, VideoPlayer, NeutralVideoSkin, usePlayer } from '@videojs/react/
 import { YouTubeVideo } from '@videojs/react/media/youtube-video';
 import '@videojs/react/video/neutral-skin.css';
 import { LOGIN_PATH } from '../../utils/authErrorHandler';
-import { getAuthor, getContentId, getThumbnail, getTitle } from './contentItem';
+import { getAuthor, getContentId, getDurationLabel, getDurationMs, getThumbnail, getTitle } from './contentItem';
+import DurationBadge from '../DurationBadge';
 import { neighbor } from './watchQueue';
 import { resolveMediaUrl } from '../../utils/fileUtils';
 
@@ -105,6 +106,7 @@ function QueueList({
           >
             <Box
               sx={{
+                position: 'relative',
                 width: 120,
                 height: 68,
                 flexShrink: 0,
@@ -116,6 +118,7 @@ function QueueList({
               {thumb && (
                 <Box component="img" src={thumb} alt="" sx={{ width: '100%', height: '100%', objectFit: 'cover' }} />
               )}
+              <DurationBadge durationMs={getDurationMs(entry)} />
             </Box>
             <Box sx={{ minWidth: 0 }}>
               {isNext && (
@@ -161,6 +164,7 @@ function EndCard({
   const { t } = useTranslation('content');
   const title = nextItem ? (getTitle(nextItem) || t('common.untitled')) : '';
   const thumb = nextItem ? (resolveMediaUrl(getThumbnail(nextItem)) || getThumbnail(nextItem)) : null;
+  const nextDuration = nextItem ? getDurationMs(nextItem) : null;
 
   return (
     <Box
@@ -181,14 +185,20 @@ function EndCard({
           <>
             <Typography variant="overline">{t('watch.next')}</Typography>
             {thumb && (
-              <Box
-                component="img"
-                src={thumb}
-                alt=""
-                sx={{ width: '100%', aspectRatio: '16 / 9', objectFit: 'cover', borderRadius: 1, my: 1 }}
-              />
+              <Box sx={{ position: 'relative', my: 1 }}>
+                <Box
+                  component="img"
+                  src={thumb}
+                  alt=""
+                  sx={{ width: '100%', aspectRatio: '16 / 9', objectFit: 'cover', borderRadius: 1, display: 'block' }}
+                />
+                <DurationBadge durationMs={nextDuration} />
+              </Box>
             )}
             <Typography variant="subtitle1" sx={{ mb: 1 }}>{title}</Typography>
+            {!thumb && nextDuration != null && (
+              <Typography variant="body2" sx={{ mb: 1 }}>{getDurationLabel(nextItem)}</Typography>
+            )}
             {autoAdvance && (
               <Typography variant="body2" sx={{ mb: 1 }}>
                 {t('watch.startsIn', { seconds: countdown })}
@@ -227,6 +237,7 @@ export default function ContentWatchOverlay({
   const contentId = getContentId(item);
   const title = getTitle(item) || t('common.untitled');
   const author = getAuthor(item);
+  const durationLabel = getDurationLabel(item);
   const poster = resolveMediaUrl(getThumbnail(item)) || getThumbnail(item) || undefined;
   const nextItem = neighbor(queue, contentId, 1);
   const mediaRef = useRef(null);
@@ -379,6 +390,11 @@ export default function ContentWatchOverlay({
               <Typography id="watch-title" variant="h6" noWrap>{title}</Typography>
               {author && (
                 <Typography variant="body2" color="text.secondary" noWrap>{author}</Typography>
+              )}
+              {durationLabel && (
+                <Typography variant="caption" color="text.secondary" sx={{ display: 'block' }}>
+                  {durationLabel}
+                </Typography>
               )}
             </Box>
             <IconButton onClick={onOpenDetails} aria-label={t('watch.details')}>

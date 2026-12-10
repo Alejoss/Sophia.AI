@@ -37,7 +37,7 @@ The API uses JWT (JSON Web Tokens) for authentication. See [Authentication Guide
 - **[Search](endpoints.md#search)** - Search functionality
 - **[Notifications](endpoints.md#notifications)** - In-app notifications (`/api/profiles/notifications/`). See also [backend notifications](../backend/notifications.md).
 - [Transcript ingest (workers)](transcript-ingest.md) - Machine-to-machine queue + upsert for external Whisper/captions workers
-- **[Vincent content catalog](vincent-content.md)** - Collection ids, then thumbnail, card text, and `authored_on` for the local worker
+- **[Vincent content catalog](vincent-content.md)** - Collection ids, then thumbnail, card text, `authored_on`, and `duration_ms` for the local worker
 - **[Knowledge-path ingest detail (Vincent)](knowledge-path-ingest.md)** - Per-path nodes with transcript/embedding state for workers
 - **[Knowledge-path snapshot readiness](knowledge-path-snapshot-readiness.md)** - Author/staff readiness for certified snapshots (JWT)
 - **[Transcript certification (Bitcoin)](../hackathon/transcript-anchor.md)** - Prepare/list OP_RETURN anchors; ops broadcast via management command
@@ -108,7 +108,7 @@ See [API Examples](examples.md) for code examples and common use cases.
 - [Authentication](authentication.md) - Authentication flows and endpoints
 - [Endpoints](endpoints.md) - Complete endpoint reference
 - [Transcript ingest](transcript-ingest.md) - External worker contract (S3 + YouTube)
-- [Vincent content catalog](vincent-content.md) - Collection ids, thumbnail, and `authored_on`
+- [Vincent content catalog](vincent-content.md) - Collection ids, thumbnail, `authored_on`, and `duration_ms`
 - [Transcript certification](../hackathon/transcript-anchor.md) - Bitcoin OP_RETURN anchors
 - [Payments](../payments/README.md) - NOWPayments and BCH direct
 - [Examples](examples.md) - Usage examples
