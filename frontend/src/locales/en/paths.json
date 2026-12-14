@@ -102,6 +102,7 @@
     "hideSection": "Hide",
     "editorHint": "Extra readings at the bottom of the node. Reviewing them does not complete the path.",
     "studentHint": "Optional. Checking these as reviewed does not complete the node.",
+    "commentHint": "To comment, mark the content as reviewed.",
     "empty": "No optional content yet.",
     "addSaved": "Add saved content",
     "cancelAdd": "Cancel",

@@ -102,6 +102,7 @@
     "hideSection": "Ocultar",
     "editorHint": "Lecturas extra al final del nodo. Revisarlas no completa el camino.",
     "studentHint": "Opcional. Marcarlas como revisadas no completa el nodo.",
+    "commentHint": "Para comentar, marca el contenido como revisado.",
     "empty": "Todavía no hay contenido opcional.",
     "addSaved": "Agregar contenido guardado",
     "cancelAdd": "Cancelar",
