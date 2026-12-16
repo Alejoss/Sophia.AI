@@ -71,7 +71,7 @@ describe('Collection', () => {
     mockGetCollectionContent.mockImplementation(async (_id, params) => sortItems(params));
   });
 
-  it('loads contents ordered by name ascending and lets the user change the order', async () => {
+  it('loads the newest content first and lets the user change the order', async () => {
     const user = userEvent.setup();
     renderCollection();
 
@@ -80,31 +80,33 @@ describe('Collection', () => {
       page: 1,
       page_size: 24,
       search: '',
-      sort: 'name',
-      order: 'asc',
+      sort: 'date',
+      order: 'desc',
     });
 
     const titles = () => screen.getAllByRole('article').map((node) => node.textContent);
     expect(titles()).toEqual([
-      'Análisis del Discurso de Milei',
       'Comentario corto sobre Elon Musk',
+      'Análisis del Discurso de Milei',
     ]);
+    expect(screen.getByRole('combobox', { name: 'Ordenar por' })).toHaveTextContent('Fecha');
+    expect(screen.getByRole('button', { name: 'Descendente' })).toHaveAttribute('aria-pressed', 'true');
 
     await user.click(screen.getByLabelText('Ordenar por'));
-    await user.click(await screen.findByRole('option', { name: 'Fecha' }));
-    await user.click(screen.getByRole('button', { name: 'Descendente' }));
+    await user.click(await screen.findByRole('option', { name: 'Nombre' }));
+    await user.click(screen.getByRole('button', { name: 'Ascendente' }));
 
     await waitFor(() => {
       expect(mockGetCollectionContent).toHaveBeenLastCalledWith('2', {
         page: 1,
         page_size: 24,
         search: '',
-        sort: 'date',
-        order: 'desc',
+        sort: 'name',
+        order: 'asc',
       });
       expect(titles()).toEqual([
-        'Comentario corto sobre Elon Musk',
         'Análisis del Discurso de Milei',
+        'Comentario corto sobre Elon Musk',
       ]);
     });
   });
@@ -119,8 +121,8 @@ describe('Collection', () => {
     await waitFor(() => {
       expect(mockGetCollectionContent).toHaveBeenLastCalledWith('2', expect.objectContaining({
         search: 'milei',
-        sort: 'name',
-        order: 'asc',
+        sort: 'date',
+        order: 'desc',
         page: 1,
       }));
       expect(screen.getByText('1 resultado')).toBeInTheDocument();

@@ -3,6 +3,10 @@
 Machine-to-machine **read** endpoint so Vincent can inspect one knowledge path:
 ordered nodes, linked content, transcript presence, and embedding bookkeeping.
 
+This route does not edit the path. To change the title, description, chapter
+order, or a node's estimated minutes, use
+[Vincent knowledge-path edit](vincent-knowledge-path.md).
+
 **Content is atomic:** VIDEO, AUDIO, and TEXT (PDF) all use the same
 `ContentTranscript` fields. Snapshot hashing embeds that plain text — not PDF
 bytes. IMAGE has no transcript pipeline.
@@ -81,6 +85,7 @@ content profile.
       "order": 1,
       "position": 1,
       "media_type": "VIDEO",
+      "estimated_minutes": 60,
       "content_profile_id": 55,
       "has_certified_text": false,
       "content": {
@@ -134,7 +139,9 @@ PDF/text extracts). To **ack** embeddings use
 | `id` / `knowledge_path_id` | DB id and stable `sophia-acbc:knowledge-path:{id}` |
 | `nodes[].id` / `node_id` | DB node id and stable `sophia-acbc:node:{id}` |
 | `nodes[].title` | Human lesson title |
-| `nodes[].position` | 1-based order (same as snapshot) |
+| `nodes[].order` | Stored curriculum position. The editor lists nodes by this field. |
+| `nodes[].position` | 1-based place in that same order (same as snapshot) |
+| `nodes[].estimated_minutes` | Author estimate for the node, in minutes. `null` when unset. This is not the media file's playback length. |
 | `nodes[].media_type` | Node media type (`VIDEO`, `AUDIO`, `TEXT`, `IMAGE`) |
 | `nodes[].content.id` | Content id to pass to transcript-ingest / embedding-ingest |
 

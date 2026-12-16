@@ -90,6 +90,7 @@ def build_knowledge_path_ingest_detail(knowledge_path: KnowledgePath) -> dict:
             'order': node.order,
             'position': index + 1,
             'media_type': node.media_type or '',
+            'estimated_minutes': node.estimated_minutes,
             'content_profile_id': profile.id if profile is not None else None,
             'content': content,
             'has_certified_text': has_certified,
