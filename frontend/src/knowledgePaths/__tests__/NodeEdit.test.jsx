@@ -86,6 +86,7 @@ describe('NodeEdit', () => {
         title: 'Nodo original',
         description: 'Descripción original',
         content_profile_id: 42,
+        estimated_minutes: null,
       });
       expect(mockNavigate).toHaveBeenCalledWith('/knowledge_path/7/edit');
     });

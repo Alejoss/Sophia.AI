@@ -69,6 +69,7 @@ describe('NodeCreate', () => {
         title: 'Video sobre Bitcoin',
         description: 'Explicación introductoria',
         content_profile_id: 99,
+        estimated_minutes: null,
       });
       expect(mockNavigate).toHaveBeenCalledWith('/knowledge_path/7/edit');
     });

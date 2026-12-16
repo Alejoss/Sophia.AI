@@ -20,6 +20,7 @@ import FeaturedEventBanner from '../events/FeaturedEventBanner';
 import VoteComponent from '../votes/VoteComponent';
 import { AuthContext } from '../context/AuthContext';
 import { useDateLocales } from '../hooks/useDateLocales';
+import { EstimatedDurationChip } from './EstimatedDuration';
 
 const KnowledgePathList = () => {
   const { t } = useTranslation('paths');
@@ -243,6 +244,10 @@ const KnowledgePathList = () => {
                       ) : (
                         <Chip size="small" variant="outlined" label={t('common.free')} />
                       )}
+                      <EstimatedDurationChip
+                        minutes={path.estimated_minutes}
+                        complete={Boolean(path.estimated_minutes_complete)}
+                      />
                       <VoteComponent
                         type="knowledge_path"
                         ids={{ pathId: path.id }}

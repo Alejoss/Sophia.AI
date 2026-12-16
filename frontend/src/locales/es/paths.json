@@ -21,7 +21,17 @@
     "loadPathsError": "Error al cargar los caminos de conocimiento",
     "loadPathError": "Error al cargar el camino de conocimiento",
     "creating": "Creando...",
-    "author": "Autor: {{name}}"
+    "author": "Autor: {{name}}",
+    "estimatedMinutes": "Tiempo estimado (minutos)",
+    "estimatedMinutesHelp": "Minutos aproximados para completar este nodo, incluido el cuestionario. Opcional.",
+    "estimatedMinutesInvalid": "Escribe un número entero de minutos entre 1 y 43200.",
+    "estimatedMinutesValue_one": "{{count}} min",
+    "estimatedMinutesValue_other": "{{count}} min",
+    "estimatedHours_one": "{{count}} h",
+    "estimatedHours_other": "{{count}} h",
+    "estimatedHoursMinutes": "{{hours}} h {{minutes}} min",
+    "estimatedTime": "Unos {{time}}",
+    "estimatedTimePartial": "Al menos {{time}}"
   },
   "list": {
     "title": "Caminos de Conocimiento",

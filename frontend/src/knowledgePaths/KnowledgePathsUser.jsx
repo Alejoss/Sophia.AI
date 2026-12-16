@@ -23,6 +23,7 @@ import EditIcon from '@mui/icons-material/Edit';
 import SchoolIcon from '@mui/icons-material/School';
 import knowledgePathsApi from '../api/knowledgePathsApi';
 import VoteComponent from '../votes/VoteComponent';
+import { EstimatedDurationChip } from './EstimatedDuration';
 import { useDateLocales } from '../hooks/useDateLocales';
 
 const KnowledgePathsUser = () => {
@@ -246,15 +247,18 @@ const KnowledgePathsUser = () => {
                     
                         {path.title}
                       </Typography>
-                      <Box sx={{ mb: 1.5 }}>
+                      <Stack direction="row" spacing={1} sx={{ mb: 1.5, flexWrap: 'wrap' }} useFlexGap>
                         <Chip
                       icon={path.is_visible ? <VisibilityIcon /> : <VisibilityOffIcon />}
                       label={path.is_visible ? t('common.public') : t('common.private')}
                       color={path.is_visible ? 'success' : 'default'}
                       size="small"
                       variant="outlined" />
-                    
-                      </Box>
+                        <EstimatedDurationChip
+                          minutes={path.estimated_minutes}
+                          complete={Boolean(path.estimated_minutes_complete)}
+                        />
+                      </Stack>
                       <Typography
                     variant="body2"
                     color="text.secondary"
@@ -426,7 +430,11 @@ const KnowledgePathsUser = () => {
                     
                         {path.description}
                       </Typography>
-                      <Box sx={{ display: 'flex', justifyContent: 'flex-end' }}>
+                      <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 1 }}>
+                        <EstimatedDurationChip
+                          minutes={path.estimated_minutes}
+                          complete={Boolean(path.estimated_minutes_complete)}
+                        />
                         <VoteComponent
                       type="knowledge_path"
                       ids={{ pathId: path.id }}

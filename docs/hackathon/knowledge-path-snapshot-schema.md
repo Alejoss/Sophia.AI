@@ -108,6 +108,7 @@ and the hackathon will not invent unsourced curriculum claims.
 | `materials` | array | Archived material references; see below |
 
 **Not in the hashed node:** `assessments`, cover images, votes, prices,
+`estimated_minutes` (live author estimate, not curriculum), 
 `ContentProfile` personal notes, live URLs alone without archival.
 
 ### Material object

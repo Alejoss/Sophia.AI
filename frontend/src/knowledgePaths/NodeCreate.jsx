@@ -19,6 +19,7 @@ import ContentSelector from '../content/ContentSelector';
 import OptionalContentEditor from './OptionalContentEditor';
 import { optionalContentsToApi } from './optionalContentState';
 import { applyApiErrorsToForm } from '../utils/apiFormErrors';
+import { estimatedMinutesPayload, suggestedMinutesFromContent } from './formatEstimatedMinutes';
 import i18n from '../i18n';
 
 const schema = yup.object({
@@ -34,6 +35,18 @@ const schema = yup.object({
             'required',
             () => i18n.t('paths:common.contentRequired'),
             (value) => value != null && value !== '',
+        ),
+    estimated_minutes: yup
+        .mixed()
+        .nullable()
+        .test(
+            'minutes',
+            () => i18n.t('paths:common.estimatedMinutesInvalid'),
+            (value) => {
+                if (value === '' || value == null) return true;
+                const minutes = Number(value);
+                return Number.isInteger(minutes) && minutes >= 1 && minutes <= 43200;
+            },
         ),
 });
 
@@ -65,6 +78,7 @@ const NodeCreate = () => {
             title: '',
             description: '',
             content_profile_id: null,
+            estimated_minutes: '',
         },
     });
 
@@ -103,6 +117,17 @@ const NodeCreate = () => {
                     shouldValidate: true,
                 });
             }
+
+            if (!String(getValues('estimated_minutes') || '').trim()) {
+                const suggested = suggestedMinutesFromContent(contentProfile);
+                if (suggested) {
+                    setValue('estimated_minutes', String(suggested), {
+                        shouldDirty: true,
+                        shouldTouch: true,
+                        shouldValidate: true,
+                    });
+                }
+            }
         },
         [setValue, getValues],
     );
@@ -120,7 +145,10 @@ const NodeCreate = () => {
         setSubmitError('');
 
         try {
-            const payload = { ...formData };
+            const payload = {
+                ...formData,
+                estimated_minutes: estimatedMinutesPayload(formData.estimated_minutes),
+            };
             if (includeOptional) {
                 payload.optional_contents = optionalContentsToApi(optionalItems);
             }
@@ -136,6 +164,7 @@ const NodeCreate = () => {
                     title: 'title',
                     description: 'description',
                     content_profile_id: 'content_profile_id',
+                    estimated_minutes: 'estimated_minutes',
                 },
             );
             if (parsed) {
@@ -226,6 +255,17 @@ const NodeCreate = () => {
                             multiline
                             minRows={5}
                             maxRows={24}
+                        />
+
+                        <TextField
+                            fullWidth
+                            id="estimated_minutes"
+                            type="number"
+                            label={t('common.estimatedMinutes')}
+                            {...register('estimated_minutes')}
+                            error={!!errors.estimated_minutes}
+                            helperText={errors.estimated_minutes?.message || t('common.estimatedMinutesHelp')}
+                            inputProps={{ min: 1, max: 43200, step: 1 }}
                         />
 
                         {isUploadingContent && (

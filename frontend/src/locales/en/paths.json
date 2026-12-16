@@ -21,7 +21,17 @@
     "loadPathsError": "Could not load the knowledge paths",
     "loadPathError": "Could not load the knowledge path",
     "creating": "Creating...",
-    "author": "Author: {{name}}"
+    "author": "Author: {{name}}",
+    "estimatedMinutes": "Estimated time (minutes)",
+    "estimatedMinutesHelp": "Approximate minutes to complete this node, including the quiz. Optional.",
+    "estimatedMinutesInvalid": "Enter a whole number of minutes between 1 and 43200.",
+    "estimatedMinutesValue_one": "{{count}} min",
+    "estimatedMinutesValue_other": "{{count}} min",
+    "estimatedHours_one": "{{count}} h",
+    "estimatedHours_other": "{{count}} h",
+    "estimatedHoursMinutes": "{{hours}} h {{minutes}} min",
+    "estimatedTime": "About {{time}}",
+    "estimatedTimePartial": "At least {{time}}"
   },
   "list": {
     "title": "Knowledge paths",
