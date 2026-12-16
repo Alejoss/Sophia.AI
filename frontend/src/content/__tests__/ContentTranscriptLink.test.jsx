@@ -3,6 +3,7 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import ContentTranscriptLink from '../ContentTranscriptLink';
 import contentApi from '../../api/contentApi';
+import i18n from '../../i18n';
 
 const navigateMock = vi.fn();
 
@@ -81,7 +82,29 @@ describe('ContentTranscriptLink', () => {
     );
 
     expect(await screen.findByText('Transcripción disponible')).toBeInTheDocument();
+    expect(screen.getByText('8 segmentos · con tiempos')).toBeInTheDocument();
+    expect(screen.queryByText(/\{\{?value\}?\}/)).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: /ver transcripción/i }));
     expect(navigateMock).toHaveBeenCalledWith('/content/46/transcript?context=library');
+  });
+
+  it('fills the timed segment count in English', async () => {
+    await i18n.changeLanguage('en');
+    contentApi.getContentTranscript.mockResolvedValue({
+      has_transcript: true,
+      language: 'en',
+      text_length: 152777,
+      segment_count: 42,
+    });
+
+    render(
+      <MemoryRouter>
+        <ContentTranscriptLink contentId={46} context="topic" topicId={8} />
+      </MemoryRouter>,
+    );
+
+    expect(await screen.findByText('Transcript available')).toBeInTheDocument();
+    expect(screen.getByText('42 segments · with timestamps')).toBeInTheDocument();
+    expect(screen.queryByText(/\{\{?value\}?\}/)).not.toBeInTheDocument();
   });
 });
