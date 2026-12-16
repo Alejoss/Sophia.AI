@@ -188,7 +188,14 @@ describe('ContentDisplay', () => {
     expect(onOpen).toHaveBeenCalledTimes(1);
     expect(onOpenDetails).not.toHaveBeenCalled();
 
-    fireEvent.click(screen.getByRole('button', { name: /ver detalles/i }));
+    const detailsButton = screen.getByRole('button', { name: /ver detalles/i });
+    expect(
+      screen.getByText('Análisis del discurso').compareDocumentPosition(detailsButton)
+      & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+    expect(detailsButton).not.toHaveStyle({ position: 'absolute' });
+
+    fireEvent.click(detailsButton);
     expect(onOpenDetails).toHaveBeenCalledTimes(1);
     expect(onOpen).toHaveBeenCalledTimes(1);
   });

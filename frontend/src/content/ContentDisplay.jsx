@@ -1486,32 +1486,6 @@ const ContentDisplay = ({
               t("display.clickToView")
               }>
               
-              {onOpenDetails &&
-              <Tooltip title={t("watch.details")}>
-                  <IconButton
-                    size="small"
-                    aria-label={t("watch.details")}
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      onOpenDetails(e);
-                    }}
-                    sx={{
-                      position: "absolute",
-                      top: 8,
-                      right: 8,
-                      zIndex: 2,
-                      bgcolor: "background.paper",
-                      color: "text.secondary",
-                      "&:hover": {
-                        bgcolor: "action.hover",
-                        color: "text.primary"
-                      }
-                    }}>
-                    
-                    <SearchIcon fontSize="small" />
-                  </IconButton>
-                </Tooltip>
-              }
               <CardMedia
                 component="div"
                 sx={{
@@ -1593,14 +1567,47 @@ const ContentDisplay = ({
                   </Typography>
                 }
 
-                {contentData.vote_count !== undefined && topicId &&
-                <Box sx={{ display: "flex", alignItems: "center", mt: 2 }} onClick={(e) => e.stopPropagation()}>
-                    <VoteComponent
-                    type="content"
-                    ids={{ topicId, contentId: contentData.id }}
-                    initialVoteCount={contentData.vote_count ?? 0}
-                    initialUserVote={contentData.user_vote ?? 0} />
+                {(onOpenDetails || (contentData.vote_count !== undefined && topicId)) &&
+                <Box
+                  sx={{
+                    display: "flex",
+                    alignItems: "center",
+                    gap: 1,
+                    mt: 2
+                  }}>
                   
+                    {contentData.vote_count !== undefined && topicId &&
+                  <Box onClick={(e) => e.stopPropagation()}>
+                      <VoteComponent
+                      type="content"
+                      ids={{ topicId, contentId: contentData.id }}
+                      initialVoteCount={contentData.vote_count ?? 0}
+                      initialUserVote={contentData.user_vote ?? 0} />
+                    
+                    </Box>
+                  }
+                    {onOpenDetails &&
+                  <Tooltip title={t("watch.details")}>
+                      <IconButton
+                      size="small"
+                      aria-label={t("watch.details")}
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        onOpenDetails(e);
+                      }}
+                      sx={{
+                        ml: "auto",
+                        color: "text.secondary",
+                        "&:hover": {
+                          bgcolor: "action.hover",
+                          color: "text.primary"
+                        }
+                      }}>
+                      
+                        <SearchIcon fontSize="small" />
+                      </IconButton>
+                    </Tooltip>
+                  }
                   </Box>
                 }
               </CardContent>
