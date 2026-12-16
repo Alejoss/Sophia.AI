@@ -36,7 +36,6 @@ import ThumbDownIcon from "@mui/icons-material/ThumbDown";
 import CalendarTodayIcon from "@mui/icons-material/CalendarToday";
 import AccessTimeIcon from "@mui/icons-material/AccessTime";
 import StorageIcon from "@mui/icons-material/Storage";
-import FolderIcon from "@mui/icons-material/Folder";
 import SearchIcon from "@mui/icons-material/Search";
 import CloseIcon from "@mui/icons-material/Close";
 import SubtitlesIcon from "@mui/icons-material/Subtitles";
@@ -1594,57 +1593,6 @@ const ContentDisplay = ({
                   </Typography>
                 }
 
-                {/* Card Metadata */}
-                <Box sx={{
-                  mt: 2,
-                  display: "flex",
-                  flexWrap: "wrap",
-                  gap: 1,
-                  "& .MuiChip-root": {
-                    fontSize: {
-                      xs: "0.75rem",
-                      sm: "0.875rem"
-                    }
-                  }
-                }}>
-                  {/* Date - Priority: file upload date > content creation date */}
-                  {cardDate &&
-                  <Chip
-                    icon={<CalendarTodayIcon />}
-                    label={formatDate(cardDate)}
-                    size="small"
-                    variant="outlined" />
-
-                  }
-                  {profile?.collection_name &&
-                  <Chip
-                    icon={<FolderIcon />}
-                    label={profile.collection_name}
-                    size="small"
-                    variant="outlined" />
-
-                  }
-
-                  {hasTranscript &&
-                  <Chip
-                    icon={<SubtitlesIcon />}
-                    label={t("display.transcriptAvailable")}
-                    size="small"
-                    variant="outlined"
-                    color="info" />
-
-                  }
-
-                  {transcriptBtcAnchored &&
-                  <Chip
-                    icon={<VerifiedIcon />}
-                    label={t("display.anchored")}
-                    size="small"
-                    variant="outlined"
-                    color="success" />
-
-                  }
-                </Box>
                 {contentData.vote_count !== undefined && topicId &&
                 <Box sx={{ display: "flex", alignItems: "center", mt: 2 }} onClick={(e) => e.stopPropagation()}>
                     <VoteComponent
