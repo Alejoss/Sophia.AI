@@ -16,8 +16,29 @@ from knowledge_paths.services.access_service import (
     wallet_from_request,
 )
 from knowledge_paths.services.node_user_activity_service import is_node_available_for_user, is_node_completed_by_user, get_knowledge_path_progress
+from knowledge_paths.estimated_duration import (
+    EstimatedMinutesError,
+    estimated_minutes_error_detail,
+    parse_estimated_minutes,
+    path_estimated_duration,
+)
 from knowledge_paths.services.optional_content import serialize_optional_contents
 from quizzes.serializers import QuizSerializer
+
+
+class EstimatedDurationMixin(serializers.Serializer):
+    """Path totals. Must be a Serializer so ModelSerializer collects the fields."""
+
+    estimated_minutes = serializers.SerializerMethodField()
+    estimated_minutes_complete = serializers.SerializerMethodField()
+
+    def get_estimated_minutes(self, obj):
+        minutes, _complete = path_estimated_duration(obj)
+        return minutes
+
+    def get_estimated_minutes_complete(self, obj):
+        _minutes, complete = path_estimated_duration(obj)
+        return complete
 
 
 def _knowledge_path_image_urls(path, request):
@@ -53,14 +74,25 @@ class NodeSerializer(serializers.ModelSerializer):
     quizzes = QuizSerializer(many=True, read_only=True)
     optional_contents = serializers.SerializerMethodField()
     optional_content_count = serializers.SerializerMethodField()
+    estimated_minutes = serializers.IntegerField(
+        required=False,
+        allow_null=True,
+    )
     
     class Meta:
         model = Node
         fields = ['id', 'title', 'description', 'order', 'media_type',
+                 'estimated_minutes',
                  'is_available', 'is_completed', 'club_opens_at',
                  'club_schedule_locked', 'content_profile_id', 'quizzes',
                  'optional_contents', 'optional_content_count']
         read_only_fields = ['id', 'order', 'content_profile_id', 'knowledge_path', 'media_type']
+
+    def validate_estimated_minutes(self, value):
+        try:
+            return parse_estimated_minutes(value)
+        except EstimatedMinutesError as exc:
+            raise serializers.ValidationError(estimated_minutes_error_detail()) from exc
 
     def get_is_available(self, obj):
         request = self.context.get('request')
@@ -137,7 +169,7 @@ class NodeSerializer(serializers.ModelSerializer):
         return data
 
 
-class KnowledgePathSerializer(serializers.ModelSerializer):
+class KnowledgePathSerializer(EstimatedDurationMixin, serializers.ModelSerializer):
     nodes = NodeSerializer(many=True, read_only=True)
     progress = serializers.SerializerMethodField()
     author = serializers.CharField(source='author.username', read_only=True)
@@ -166,6 +198,7 @@ class KnowledgePathSerializer(serializers.ModelSerializer):
             'sales_enabled', 'is_for_sale', 'bch_direct_available',
             'user_has_access', 'user_purchase_status', 'user_purchase_id',
             'linked_book_clubs', 'funding_proposal',
+            'estimated_minutes', 'estimated_minutes_complete',
         ]
 
     def get_bch_direct_available(self, obj):
@@ -417,7 +450,7 @@ class KnowledgePathBasicSerializer(serializers.ModelSerializer):
         return preview
 
 
-class KnowledgePathEngagedSerializer(serializers.ModelSerializer):
+class KnowledgePathEngagedSerializer(EstimatedDurationMixin, serializers.ModelSerializer):
     author = serializers.CharField(source='author.username', read_only=True)
     author_id = serializers.IntegerField(source='author.id', read_only=True)
     image = serializers.SerializerMethodField()
@@ -428,6 +461,7 @@ class KnowledgePathEngagedSerializer(serializers.ModelSerializer):
         fields = [
             'id', 'title', 'description', 'author', 'author_id', 'created_at',
             'image', 'image_preview', 'image_focal_x', 'image_focal_y',
+            'estimated_minutes', 'estimated_minutes_complete',
         ]
 
     def get_image(self, obj):
@@ -439,7 +473,7 @@ class KnowledgePathEngagedSerializer(serializers.ModelSerializer):
         return preview
 
 
-class KnowledgePathListSerializer(serializers.ModelSerializer):
+class KnowledgePathListSerializer(EstimatedDurationMixin, serializers.ModelSerializer):
     author = serializers.CharField(source='author.username', read_only=True)
     author_id = serializers.IntegerField(source='author.id', read_only=True)
     vote_count = serializers.SerializerMethodField()
@@ -456,6 +490,7 @@ class KnowledgePathListSerializer(serializers.ModelSerializer):
             'vote_count', 'user_vote', 'image', 'image_preview',
             'image_focal_x', 'image_focal_y', 'is_visible', 'can_be_visible',
             'reference_price', 'is_paid_path',
+            'estimated_minutes', 'estimated_minutes_complete',
         ]
 
     def get_can_be_visible(self, obj):

@@ -5,7 +5,7 @@ from content.models import Content
 from django.apps import apps
 from django.contrib.contenttypes.models import ContentType
 from django.core.exceptions import ValidationError
-from django.core.validators import URLValidator
+from django.core.validators import MaxValueValidator, MinValueValidator, URLValidator
 
 from content.models import ContentProfile
 
@@ -203,6 +203,18 @@ class Node(models.Model):
     description = models.TextField(blank=True, null=True)
     order = models.PositiveIntegerField(default=0)
     media_type = models.CharField(max_length=20, choices=MEDIA_TYPES)
+    # Author estimate of how long the node takes. Null until the author sets it.
+    # Distinct from Content.duration_ms, which is playback length of the media.
+    estimated_minutes = models.PositiveIntegerField(
+        null=True,
+        blank=True,
+        validators=[MinValueValidator(1), MaxValueValidator(43200)],
+        help_text=(
+            'Estimated minutes to complete this node, including reading, watching, '
+            'and the quiz. Null when the author has not set an estimate. '
+            'Maximum 43200 (30 days).'
+        ),
+    )
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 

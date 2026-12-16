@@ -10,12 +10,14 @@ import {
   CardContent,
   CardMedia,
   Button,
+  Stack,
   CircularProgress,
   Alert,
 } from '@mui/material';
 import knowledgePathsApi from '../api/knowledgePathsApi';
 import VoteComponent from '../votes/VoteComponent';
 import { useDateLocales } from '../hooks/useDateLocales';
+import { EstimatedDurationChip } from './EstimatedDuration';
 
 const KnowledgePathsByUser = ({ userId, authorName }) => {
   const { t } = useTranslation('paths');
@@ -152,7 +154,11 @@ const KnowledgePathsByUser = ({ userId, authorName }) => {
                   >
                     {path.description}
                   </Typography>
-                  <Box sx={{ display: 'flex', justifyContent: 'flex-end' }}>
+                  <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 1 }}>
+                    <EstimatedDurationChip
+                      minutes={path.estimated_minutes}
+                      complete={Boolean(path.estimated_minutes_complete)}
+                    />
                     <VoteComponent
                       type="knowledge_path"
                       ids={{ pathId: path.id }}

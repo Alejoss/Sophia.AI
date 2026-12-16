@@ -53,6 +53,7 @@ import quizzesApi from "../api/quizzesApi";
 import ImageUploadModal from "../components/ImageUploadModal";
 import { useAuth } from "../context/AuthContext";
 import { downloadSnapshotForHashVerification } from "./snapshotDownload";
+import { EstimatedDurationChip } from "./EstimatedDuration";
 
 const buildSnapshotNodeRows = (preview) => {
   if (!preview) return [];
@@ -1050,6 +1051,7 @@ const KnowledgePathEdit = () => {
                             </Typography>
                             <Stack direction="row" spacing={1} sx={{ mt: 0.5, flexWrap: "wrap" }}>
                               {node.media_type && <Chip size="small" label={node.media_type} variant="outlined" />}
+                              <EstimatedDurationChip minutes={node.estimated_minutes} />
                               {nodeQuizzes.length > 0 && (
                                 <Chip 
                                   size="small" 

@@ -122,7 +122,8 @@ class Command(BaseCommand):
                     title=f"Node {i + 1}: {fake.catch_phrase()}",
                     description=fake.text(max_nb_chars=500),
                     order=i + 1,
-                    media_type=random.choice(['VIDEO', 'AUDIO', 'TEXT', 'IMAGE'])
+                    media_type=random.choice(['VIDEO', 'AUDIO', 'TEXT', 'IMAGE']),
+                    estimated_minutes=random.randint(10, 90),
                 )
                 nodes.append(node)
             except IntegrityError:

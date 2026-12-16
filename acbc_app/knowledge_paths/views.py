@@ -34,6 +34,12 @@ from knowledge_paths.services.access_service import (
 )
 from book_clubs.services import resolve_book_club_context, is_node_released_for_club
 from knowledge_paths.services.node_user_activity_service import mark_node_as_completed, get_knowledge_path_progress, is_node_available_for_user
+from knowledge_paths.estimated_duration import (
+    EstimatedMinutesError,
+    annotate_path_estimated_duration,
+    estimated_minutes_error_detail,
+    parse_estimated_minutes,
+)
 from knowledge_paths.services.optional_content import (
     OptionalContentError,
     reader_can_open_node,
@@ -160,8 +166,10 @@ class KnowledgePathListView(APIView):
             # NOTE: We sort in Python by `_vote_count` (computed from VoteCount) before paginating,
             # so the "top voted" items appear first.
             knowledge_paths = list(
-                KnowledgePath.objects.select_related('author').filter(
-                    is_visible=True
+                annotate_path_estimated_duration(
+                    KnowledgePath.objects.select_related('author').filter(
+                        is_visible=True
+                    )
                 ).order_by('-created_at')
             )
             
@@ -235,8 +243,10 @@ class UserKnowledgePathsView(APIView):
             }
             
             # Get knowledge paths created by the authenticated user (both visible and hidden)
-            knowledge_paths = KnowledgePath.objects.select_related('author').filter(
-                author=request.user
+            knowledge_paths = annotate_path_estimated_duration(
+                KnowledgePath.objects.select_related('author').filter(
+                    author=request.user
+                )
             ).order_by('-created_at')
             
             # Add vote data to each knowledge path
@@ -290,10 +300,12 @@ class UserEngagedKnowledgePathsView(APIView):
             ).values_list('knowledge_path_id', flat=True).distinct()
             
             # Exclude paths created by the user (those are shown in the "Created" tab)
-            knowledge_paths = KnowledgePath.objects.select_related('author').filter(
-                id__in=engaged_path_ids
-            ).exclude(
-                author=request.user
+            knowledge_paths = annotate_path_estimated_duration(
+                KnowledgePath.objects.select_related('author').filter(
+                    id__in=engaged_path_ids
+                ).exclude(
+                    author=request.user
+                )
             ).order_by('-created_at')
             
             # Initialize paginator
@@ -360,9 +372,11 @@ class UserKnowledgePathsByUserIdView(APIView):
                 }
             
             # Get knowledge paths created by the specified user (only visible ones for other users)
-            knowledge_paths = KnowledgePath.objects.select_related('author').filter(
-                author_id=user_id,
-                is_visible=True
+            knowledge_paths = annotate_path_estimated_duration(
+                KnowledgePath.objects.select_related('author').filter(
+                    author_id=user_id,
+                    is_visible=True
+                )
             ).order_by('-created_at')
             
             # Add vote data to each knowledge path
@@ -649,13 +663,23 @@ class NodeCreateView(APIView):
                 # Use the user-provided title if available, otherwise fall back to content profile
                 title = request.data.get('title') or content_profile.title or content_profile.content.original_title
                 description = request.data.get('description', '')
+                try:
+                    estimated_minutes = parse_estimated_minutes(
+                        request.data.get('estimated_minutes')
+                    )
+                except EstimatedMinutesError:
+                    return Response(
+                        {'estimated_minutes': [estimated_minutes_error_detail()]},
+                        status=status.HTTP_400_BAD_REQUEST,
+                    )
                 with transaction.atomic():
                     node = Node.objects.create(
                         knowledge_path=knowledge_path,
                         content_profile=content_profile,
                         title=title,
                         description=description,
-                        media_type=content_profile.content.media_type
+                        media_type=content_profile.content.media_type,
+                        estimated_minutes=estimated_minutes,
                     )
                     if 'optional_contents' in request.data:
                         replace_node_optional_contents(

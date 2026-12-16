@@ -44,7 +44,7 @@ class KnowledgePathPurchaseAdmin(admin.ModelAdmin):
 
 @admin.register(Node)
 class NodeAdmin(admin.ModelAdmin):
-    list_display = ('title', 'knowledge_path', 'media_type', 'created_at')
+    list_display = ('title', 'knowledge_path', 'media_type', 'estimated_minutes', 'created_at')
     list_filter = ('media_type', 'created_at')
     search_fields = ('title', 'description', 'knowledge_path__title')
 
