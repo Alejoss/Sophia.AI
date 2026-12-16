@@ -59,9 +59,10 @@ Query parameters:
 | `page` | 1-based | `1` |
 | `page_size` | 1–100 | `12` |
 | `search` | matches title, author, personal note, original title, original author | empty |
-| `sort` | `name` or `date` | `name` |
-| `order` | `asc` or `desc` | `asc` |
+| `sort` | `name` or `date` | `date` |
+| `order` | `asc` or `desc` | `desc` |
 
+Omitting `sort` and `order` returns the newest card date first.
 `sort=name` is case-insensitive and uses the card title (profile title, then
 original title). `sort=date` uses `authored_on`, then the calendar day of
 `created_at`, then the calendar day of the file's `uploaded_at`. An unknown
