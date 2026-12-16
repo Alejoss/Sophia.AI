@@ -242,4 +242,50 @@ describe('ContentDisplay', () => {
 
     expect(screen.getByText('Duración: 20:59')).toBeInTheDocument();
   });
+
+  it('hides property pills on card grids and keeps them on a single content view', () => {
+    const content = {
+      id: 30,
+      title: 'Peter Thiel on The Portal',
+      author: 'Eric Weinstein',
+      collection_name: 'Colección de prueba',
+      content: {
+        id: 12,
+        media_type: 'VIDEO',
+        original_title: 'Peter Thiel on The Portal',
+        original_author: 'Eric Weinstein',
+        authored_on: '2026-03-25',
+        has_transcript: true,
+        transcript_btc_anchored: true,
+        url: 'https://youtu.be/abcdefghijk',
+      },
+    };
+
+    const { rerender } = render(
+      <AuthContext.Provider value={mockAuthValue}>
+        <MemoryRouter>
+          <ContentDisplay content={content} variant="card" />
+        </MemoryRouter>
+      </AuthContext.Provider>,
+    );
+
+    expect(screen.getByText('Peter Thiel on The Portal')).toBeInTheDocument();
+    expect(screen.queryByText('Transcripción Disponible')).not.toBeInTheDocument();
+    expect(screen.queryByText('Anclada a Bitcoin')).not.toBeInTheDocument();
+    expect(screen.queryByText('Colección de prueba')).not.toBeInTheDocument();
+    expect(screen.queryByText(/25\/0?3\/2026/)).not.toBeInTheDocument();
+
+    rerender(
+      <AuthContext.Provider value={mockAuthValue}>
+        <MemoryRouter>
+          <ContentDisplay content={content} variant="preview" />
+        </MemoryRouter>
+      </AuthContext.Provider>,
+    );
+
+    expect(screen.getByText('Transcripción Disponible')).toBeInTheDocument();
+    expect(screen.getByText('Anclada a Bitcoin')).toBeInTheDocument();
+    expect(screen.getByText(/25\/0?3\/2026/)).toBeInTheDocument();
+    expect(screen.getByText('VIDEO')).toBeInTheDocument();
+  });
 });
