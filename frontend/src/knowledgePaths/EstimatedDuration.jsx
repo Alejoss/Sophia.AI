@@ -8,7 +8,7 @@ export function EstimatedDurationChip({ minutes, complete = true, size = 'small'
   const label = formatEstimatedMinutes(minutes, t);
   if (!label) return null;
   const text = complete
-    ? t('common.estimatedTime', { time: label })
+    ? label
     : t('common.estimatedTimePartial', { time: label });
   return (
     <Chip
@@ -25,7 +25,7 @@ export function EstimatedDurationText({ minutes, complete = true, sx }) {
   const label = formatEstimatedMinutes(minutes, t);
   if (!label) return null;
   const text = complete
-    ? t('common.estimatedTime', { time: label })
+    ? label
     : t('common.estimatedTimePartial', { time: label });
   return (
     <Typography variant="body2" sx={sx}>
