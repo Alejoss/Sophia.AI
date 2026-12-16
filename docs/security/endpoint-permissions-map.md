@@ -91,8 +91,9 @@ Objects must have `author` (FK to User). Used for:
 | POST | `/api/content/agent/topics/<pk>/upload/presign/` | same Vincent key; actor user must be topic creator or moderator |
 | POST | `/api/content/agent/topics/<pk>/upload/confirm/` | same Vincent key; creates content for `VINCENT_ACTOR_USER_ID` |
 | PATCH | `/api/content/agent/content-profiles/<content_profile_id>/` | same Vincent key; any profile. Thumbnail, card text, shared `authored_on`, and shared `duration_ms` |
+| PATCH | `/api/content/agent/knowledge-paths/<knowledge_path_id>/` | same Vincent key; any path. Title, description, full `node_ids` order, and node title, description, and `estimated_minutes` |
 
-Not a user JWT. An empty or wrong key returns **403**. Transcript ingest contract: [transcript-ingest.md](../api/transcript-ingest.md). Collection lookup and the profile update: [vincent-content.md](../api/vincent-content.md). Newsletter link lookup: [email-features.md](../deployment/email-features.md).
+Not a user JWT. An empty or wrong key returns **403**. Transcript ingest contract: [transcript-ingest.md](../api/transcript-ingest.md). Collection lookup and the profile update: [vincent-content.md](../api/vincent-content.md). Knowledge-path curriculum edits: [vincent-knowledge-path.md](../api/vincent-knowledge-path.md). Newsletter link lookup: [email-features.md](../deployment/email-features.md).
 
 `GET /api/content/collections/<id>/content/` is public for a public collection and does not accept the Vincent key. A private collection is **404** without the owner's session.
 

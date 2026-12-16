@@ -39,6 +39,7 @@ The API uses JWT (JSON Web Tokens) for authentication. See [Authentication Guide
 - [Transcript ingest (workers)](transcript-ingest.md) - Machine-to-machine queue + upsert for external Whisper/captions workers
 - **[Vincent content catalog](vincent-content.md)** - Collection ids, then thumbnail, card text, `authored_on`, and `duration_ms` for the local worker
 - **[Knowledge-path ingest detail (Vincent)](knowledge-path-ingest.md)** - Per-path nodes with transcript/embedding state for workers
+- **[Vincent knowledge-path edit](vincent-knowledge-path.md)** - Reorder a curriculum and edit node text and timings with the Vincent key
 - **[Knowledge-path snapshot readiness](knowledge-path-snapshot-readiness.md)** - Author/staff readiness for certified snapshots (JWT)
 - **[Transcript certification (Bitcoin)](../hackathon/transcript-anchor.md)** - Prepare/list OP_RETURN anchors; ops broadcast via management command
 - **[Payments](endpoints.md#payments)** - NOWPayments + self-custody BCH. See [payments/](../payments/README.md)

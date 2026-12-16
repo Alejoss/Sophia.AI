@@ -1876,6 +1876,7 @@ class KnowledgePathIngestNodeSerializer(serializers.Serializer):
     order = serializers.IntegerField()
     position = serializers.IntegerField()
     media_type = serializers.CharField()
+    estimated_minutes = serializers.IntegerField(allow_null=True)
     content_profile_id = serializers.IntegerField(allow_null=True)
     content = ContentEmbeddingQueueItemSerializer(allow_null=True)
     has_certified_text = serializers.BooleanField()

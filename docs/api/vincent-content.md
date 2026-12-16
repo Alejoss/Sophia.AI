@@ -12,7 +12,8 @@ the Vincent key returns **403**.
 
 Related:
 
-- [Knowledge-path ingest](knowledge-path-ingest.md) — path nodes, not collections
+- [Knowledge-path ingest](knowledge-path-ingest.md) — read path nodes, not collections
+- [Vincent knowledge-path edit](vincent-knowledge-path.md) — reorder a curriculum and edit node timings
 - [Transcript ingest](transcript-ingest.md) — transcript text, not card metadata
 
 ---
