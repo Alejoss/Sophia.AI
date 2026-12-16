@@ -27,6 +27,8 @@ import { useWatchSession } from './watch/useWatchSession';
 import { getContentId } from './watch/contentItem';
 
 const DEFAULT_PAGE_SIZE = 24;
+const DEFAULT_SORT_FIELD = 'date';
+const DEFAULT_SORT_ORDER = 'desc';
 
 const Collection = () => {
     const { t } = useTranslation('content');
@@ -50,8 +52,8 @@ const Collection = () => {
     const [totalCount, setTotalCount] = useState(0);
     const [searchQuery, setSearchQuery] = useState('');
     const [searchDebounced, setSearchDebounced] = useState('');
-    const [sortField, setSortField] = useState('name');
-    const [sortOrder, setSortOrder] = useState('asc');
+    const [sortField, setSortField] = useState(DEFAULT_SORT_FIELD);
+    const [sortOrder, setSortOrder] = useState(DEFAULT_SORT_ORDER);
     const appliedSearch = useRef('');
     const contentRequestId = useRef(0);
     const [filtersForCollectionId, setFiltersForCollectionId] = useState(collectionId);
@@ -61,8 +63,8 @@ const Collection = () => {
         appliedSearch.current = '';
         setSearchQuery('');
         setSearchDebounced('');
-        setSortField('name');
-        setSortOrder('asc');
+        setSortField(DEFAULT_SORT_FIELD);
+        setSortOrder(DEFAULT_SORT_ORDER);
         setPage(0);
     }
 

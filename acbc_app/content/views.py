@@ -1875,7 +1875,7 @@ def ordered_collection_profiles(collection, *, is_owner, search, sort, order):
     Name uses the card title (custom title, otherwise the original title).
     Date uses the same order as the card: authored_on, then created_at,
     then the file row's uploaded_at.
-    The default is name ascending.
+    The default is date descending, so the newest card date is first.
     """
     queryset = (
         ContentProfile.objects.filter(collection=collection)
@@ -1936,8 +1936,8 @@ class CollectionContentView(APIView):
             )
 
         search = (request.query_params.get('search') or '').strip()
-        sort = (request.query_params.get('sort') or 'name').strip().lower()
-        order = (request.query_params.get('order') or 'asc').strip().lower()
+        sort = (request.query_params.get('sort') or 'date').strip().lower()
+        order = (request.query_params.get('order') or 'desc').strip().lower()
         if sort not in ('name', 'date'):
             return Response(
                 {'error': 'El parametro sort debe ser name o date.'},

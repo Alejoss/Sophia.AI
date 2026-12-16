@@ -1238,8 +1238,14 @@ class PublicCollectionsAPITests(APITestCase):
             is_visible=True,
         )
 
-    def test_collection_content_defaults_to_name_ascending(self):
+    def test_collection_content_defaults_to_newest_date_first(self):
         now = timezone.now()
+        self._stamp(Content, self.content.pk, created_at=now - timedelta(days=2))
+        self._stamp(
+            Content,
+            self.profile_hidden.content_id,
+            created_at=now - timedelta(days=5),
+        )
         apple = self._add_collection_item(
             title='Apple',
             original_title='zzz apple original',
@@ -1259,7 +1265,7 @@ class PublicCollectionsAPITests(APITestCase):
         url = reverse('content:collection-content', args=[self.collection.id])
 
         default = self.client.get(url)
-        explicit = self.client.get(url, {'sort': 'name', 'order': 'asc'})
+        explicit = self.client.get(url, {'sort': 'date', 'order': 'desc'})
         self.assertEqual(default.status_code, status.HTTP_200_OK)
         self.assertEqual(
             [row['id'] for row in default.data['results']],
@@ -1267,10 +1273,20 @@ class PublicCollectionsAPITests(APITestCase):
         )
         self.assertEqual(
             [row['title'] for row in default.data['results']],
-            ['Apple', 'Hidden item', 'Middle', 'Visible item', 'zebra'],
+            ['Apple', 'Middle', 'Visible item', 'Hidden item', 'zebra'],
         )
         self.assertEqual(
             [row['id'] for row in default.data['results']],
+            [apple.id, blank_title.id, self.profile_visible.id, self.profile_hidden.id, zebra.id],
+        )
+
+        by_name = self.client.get(url, {'sort': 'name', 'order': 'asc'})
+        self.assertEqual(
+            [row['title'] for row in by_name.data['results']],
+            ['Apple', 'Hidden item', 'Middle', 'Visible item', 'zebra'],
+        )
+        self.assertEqual(
+            [row['id'] for row in by_name.data['results']],
             [apple.id, self.profile_hidden.id, blank_title.id, self.profile_visible.id, zebra.id],
         )
 
