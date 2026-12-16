@@ -177,8 +177,11 @@ state (without a user JWT) via:
 
 - `GET /api/content/knowledge-path-ingest/<id>/`
   (`X-Transcript-Ingest-Key` / same key as transcript ingest)
+- `PATCH /api/content/agent/knowledge-paths/<id>/` edits the live curriculum
+  (order, titles, estimated minutes). It does not publish a snapshot.
 
-See [knowledge-path-ingest.md](../api/knowledge-path-ingest.md). The learner-facing
+See [knowledge-path-ingest.md](../api/knowledge-path-ingest.md) and
+[vincent-knowledge-path.md](../api/vincent-knowledge-path.md). The learner-facing
 `GET /api/knowledge_paths/<id>/` does **not** expose embedding bookkeeping.
 
 ### Admin publish (persistence)

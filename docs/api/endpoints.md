@@ -331,6 +331,25 @@ Full spec: [topic-timeline-entry-content-suggestions.md](../architecture/topic-t
 - **PATCH** `/api/knowledge_paths/{id}/`
 - **Auth**: Required (must be creator)
 
+### Vincent: read a knowledge path
+- **GET** `/api/content/knowledge-path-ingest/{id}/`
+- **Auth**: Vincent key (`X-Vincent-Key` or `Authorization: Bearer`). Not a user JWT.
+- **Response**: Ordered nodes with transcript and embedding state. Each node includes `order`, `position`, and `estimated_minutes`.
+- Full contract: [knowledge-path-ingest.md](knowledge-path-ingest.md)
+
+### Vincent: edit a knowledge path
+- **PATCH** `/api/content/agent/knowledge-paths/{id}/`
+- **Auth**: `X-Vincent-Key` or `Authorization: Bearer` (`VINCENT_API_KEY`). A logged-in author without that key gets **403**.
+- **Body** (partial; omitted fields stay as they are):
+  - `title`, `description` — path text. Blank `description` clears it.
+  - `node_ids` — every node id on this path, exactly once, first chapter first. Stored orders become `1..n` in that sequence. A partial list, a repeated id, or an id from another path returns **400** and writes nothing.
+  - `nodes` — `[{ "id", "title"?, "description"?, "estimated_minutes"? }]`. `estimated_minutes` is a whole number from 1 to 43200, or `null` to clear it. `order` on a node is rejected; order changes only through `node_ids`.
+- **Response**: same shape as the ingest GET, including the new order and timings.
+- **400** when the body has no accepted fields, text is invalid, a timing is invalid, or `node_ids` is not the full set.
+- **404** when the path id does not exist.
+- Edits the live curriculum only. It does not publish or rewrite a snapshot.
+- Full contract: [vincent-knowledge-path.md](vincent-knowledge-path.md)
+
 ## Book Clubs (Club de Lectura)
 
 Full product docs: [book-clubs.md](../architecture/book-clubs.md).

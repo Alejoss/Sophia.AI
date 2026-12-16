@@ -76,6 +76,7 @@ class KnowledgePathIngestDetailAPITests(APITestCase):
         self.assertEqual(node['id'], self.node.id)
         self.assertEqual(node['node_id'], f'sophia-acbc:node:{self.node.id}')
         self.assertEqual(node['position'], 1)
+        self.assertIsNone(node['estimated_minutes'])
         self.assertEqual(node['content']['id'], self.video.id)
         self.assertFalse(node['content']['has_transcript'])
         self.assertFalse(node['has_certified_text'])
