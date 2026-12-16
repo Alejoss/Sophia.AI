@@ -68,8 +68,11 @@ const OptionalContentList = ({
   return (
     <Box sx={{ mt: 4 }}>
       <Typography variant="h6" sx={{ fontWeight: 650 }}>{t('optionalContent.title')}</Typography>
-      <Typography variant="body2" color="text.secondary" sx={{ mb: 1 }}>
+      <Typography variant="body2" color="text.secondary">
         {t('optionalContent.studentHint')}
+      </Typography>
+      <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5, mb: 1 }}>
+        {t('optionalContent.commentHint')}
       </Typography>
       {error && <Alert severity="error" sx={{ mb: 1 }}>{error}</Alert>}
       {!canReview && (
@@ -121,6 +124,7 @@ const OptionalContentList = ({
                 club={club}
                 course={course}
                 dense
+                suppressEmptyState
                 hideForm={canReview && !row.reviewed}
                 hideFormNotice={t('optionalContent.reviewBeforeComment')}
               />

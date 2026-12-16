@@ -160,7 +160,9 @@ const ContentTranscriptLink = ({ contentId, context = 'library', topicId = null 
               <Chip
                 size="small"
                 variant="outlined"
-                label={t('segmentCountTimed', { count: meta.segment_count })}
+                label={t('segmentCountTimed', {
+                  value: Number(meta.segment_count).toLocaleString(intl),
+                })}
               />
             ) : (
               <Chip size="small" variant="outlined" label={t('transcriptLink.continuous')} />

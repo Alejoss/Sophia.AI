@@ -125,6 +125,9 @@ const knowledgePathsApi = {
         title: nodeData.title,
         description: nodeData.description,
       };
+      if (Object.prototype.hasOwnProperty.call(nodeData, 'estimated_minutes')) {
+        body.estimated_minutes = nodeData.estimated_minutes;
+      }
       if (Object.prototype.hasOwnProperty.call(nodeData, 'optional_contents')) {
         body.optional_contents = nodeData.optional_contents;
       }

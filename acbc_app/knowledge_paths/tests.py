@@ -219,3 +219,111 @@ class NodeAPITests(APITestCase):
         ).first()
         self.assertIsNotNone(completion)
         self.assertIsNotNone(completion.completed_at)
+
+    def test_create_node_stores_estimated_minutes(self):
+        url = reverse('knowledge_paths:node-create', args=[self.knowledge_path.id])
+        response = self.client.post(url, {
+            'content_profile_id': self.content_profile.id,
+            'title': 'Timed node',
+            'estimated_minutes': 45,
+        }, format='json')
+        self.assertEqual(response.status_code, status.HTTP_201_CREATED)
+        self.assertEqual(response.data['estimated_minutes'], 45)
+        self.assertEqual(Node.objects.get().estimated_minutes, 45)
+
+    def test_create_node_rejects_invalid_estimated_minutes(self):
+        url = reverse('knowledge_paths:node-create', args=[self.knowledge_path.id])
+        response = self.client.post(url, {
+            'content_profile_id': self.content_profile.id,
+            'title': 'Bad estimate',
+            'estimated_minutes': 0,
+        }, format='json')
+        self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
+        self.assertIn('estimated_minutes', response.data)
+        self.assertEqual(Node.objects.count(), 0)
+
+    def test_update_node_estimated_minutes_and_path_total(self):
+        node = Node.objects.create(
+            knowledge_path=self.knowledge_path,
+            content_profile=self.content_profile,
+            title='Test Node',
+            media_type='VIDEO',
+            order=1,
+            estimated_minutes=20,
+        )
+        second_content = Content.objects.create(
+            original_title='Second Content',
+            media_type='text',
+            uploaded_by=self.user,
+        )
+        second_profile = ContentProfile.objects.create(
+            content=second_content,
+            title='Second profile',
+            user=self.user,
+        )
+        Node.objects.create(
+            knowledge_path=self.knowledge_path,
+            content_profile=second_profile,
+            title='Second node',
+            media_type='TEXT',
+            order=2,
+            estimated_minutes=40,
+        )
+
+        url = reverse('knowledge_paths:node-detail', args=[self.knowledge_path.id, node.id])
+        response = self.client.put(url, {'estimated_minutes': 30}, format='json')
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        self.assertEqual(response.data['estimated_minutes'], 30)
+
+        detail = self.client.get(
+            reverse('knowledge_paths:knowledge-path-detail', args=[self.knowledge_path.id])
+        )
+        self.assertEqual(detail.status_code, status.HTTP_200_OK)
+        self.assertEqual(detail.data['estimated_minutes'], 70)
+        self.assertTrue(detail.data['estimated_minutes_complete'])
+
+        clear = self.client.put(url, {'estimated_minutes': None}, format='json')
+        self.assertEqual(clear.status_code, status.HTTP_200_OK)
+        self.assertIsNone(clear.data['estimated_minutes'])
+
+        partial = self.client.get(
+            reverse('knowledge_paths:knowledge-path-detail', args=[self.knowledge_path.id])
+        )
+        self.assertEqual(partial.data['estimated_minutes'], 40)
+        self.assertFalse(partial.data['estimated_minutes_complete'])
+
+
+class KnowledgePathDurationListTests(APITestCase):
+    def setUp(self):
+        self.user = User.objects.create_user(
+            username='author',
+            email='author@example.com',
+            password='testpass123',
+        )
+        self.path = KnowledgePath.objects.create(
+            title='Timed path',
+            description='Has estimates',
+            author=self.user,
+            is_visible=True,
+        )
+        Node.objects.create(
+            knowledge_path=self.path,
+            title='One',
+            media_type='TEXT',
+            order=1,
+            estimated_minutes=15,
+        )
+        Node.objects.create(
+            knowledge_path=self.path,
+            title='Two',
+            media_type='TEXT',
+            order=2,
+            estimated_minutes=25,
+        )
+
+    def test_list_includes_path_estimated_minutes(self):
+        response = self.client.get(reverse('knowledge_paths:knowledge-path-list'))
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        match = next(item for item in response.data['results'] if item['id'] == self.path.id)
+        self.assertEqual(match['estimated_minutes'], 40)
+        self.assertTrue(match['estimated_minutes_complete'])

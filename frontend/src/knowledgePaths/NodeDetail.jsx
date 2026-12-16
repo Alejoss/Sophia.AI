@@ -15,6 +15,7 @@ import VideoFileIcon from '@mui/icons-material/VideoFile';
 import TextSnippetIcon from '@mui/icons-material/TextSnippet';
 import AudioFileIcon from '@mui/icons-material/AudioFile';
 import { useDateLocales } from '../hooks/useDateLocales';
+import { EstimatedDurationChip } from './EstimatedDuration';
 const NodeDetail = () => {
   const { t } = useTranslation('paths');
   const { intl } = useDateLocales();
@@ -203,9 +204,14 @@ const NodeDetail = () => {
 
         {/* Node Content */}
         <Paper elevation={1} sx={{ p: 3, borderRadius: 2 }}>
-          <Typography variant="h4" component="h1" sx={{ fontWeight: 700, mb: 3 }}>
+          <Typography variant="h4" component="h1" sx={{ fontWeight: 700, mb: node.estimated_minutes ? 1 : 3 }}>
             {node.title}
           </Typography>
+          {node.estimated_minutes ? (
+            <Box sx={{ mb: 3 }}>
+              <EstimatedDurationChip minutes={node.estimated_minutes} />
+            </Box>
+          ) : null}
           
           {/* Content Display */}
           <Box sx={{ mb: 3 }}>

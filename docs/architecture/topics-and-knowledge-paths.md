@@ -537,6 +537,7 @@ Comportamiento:
   - `title`, `description`.
   - `order` (`PositiveIntegerField`): orden del nodo en el camino.
   - `media_type` (choices: `VIDEO`, `AUDIO`, `TEXT`, `IMAGE`).
+  - `estimated_minutes` (`PositiveIntegerField`, opcional): minutos estimados para completar el nodo (lectura, video, cuestionario). Lo escribe el autor. `null` si aún no hay estimación. No es `Content.duration_ms`, que es la duración de reproducción del archivo.
   - `created_at`, `updated_at`.
 - Invariantes:
   - `ordering = ['order']`.
@@ -615,6 +616,7 @@ Permisos generales:
   - `POST /<path_id>/nodes/` → `NodeCreateView.post`
     - Crea un nodo asociado a un `ContentProfile`.
     - Deriva `media_type` del contenido asociado.
+    - Acepta `estimated_minutes` opcional: entero de 1 a 43200, o `null`.
   - `DELETE /<path_id>/nodes/<node_id>/` → `NodeDeleteView.delete`
     - Elimina un nodo (opcionalmente se puede restringir a autor).
   - `GET /<path_id>/nodes/<node_id>/` → `NodeDetailView.get`
@@ -625,6 +627,7 @@ Permisos generales:
   - `PUT /<path_id>/nodes/<node_id>/` → `NodeDetailView.put`
     - Actualización de un nodo; solo el autor del `KnowledgePath` puede modificarlo.
     - Permite cambiar el `content_profile` y, en consecuencia, el `media_type`.
+    - Puede actualizar `estimated_minutes`. `null` quita la estimación.
     - Si el cuerpo incluye `optional_contents`, reemplaza la lista opcional del nodo en la misma transacción. Si el campo no viene, la lista no cambia.
   - `POST/DELETE /<path_id>/nodes/<node_id>/optional-content/<id>/review/`
     - Marca o quita la revisión personal. No completa el nodo.
@@ -649,6 +652,8 @@ Backend: `acbc_app/knowledge_paths/serializers.py`.
   - Incluye:
     - `nodes` (`NodeSerializer`).
     - `progress` (estructura con `completed_nodes`, `total_nodes`, `percentage`, `is_completed`).
+    - `estimated_minutes`: suma de los `estimated_minutes` de los nodos que tienen estimación. `null` si ningún nodo la tiene.
+    - `estimated_minutes_complete`: `true` solo si el camino tiene nodos y todos tienen estimación.
     - `author`, `author_id`.
     - `vote_count`, `user_vote`, `image`, `is_visible`, `can_be_visible`.
 
@@ -661,9 +666,10 @@ Backend: `acbc_app/knowledge_paths/serializers.py`.
 
 - **`KnowledgePathListSerializer`** y **`KnowledgePathEngagedSerializer`**
   - Versiones simplificadas para listados (públicos, del usuario y “engaged”).
+  - Incluyen `estimated_minutes` y `estimated_minutes_complete` para mostrar la duración estimada del camino.
 
 - **`NodeSerializer`**
-  - Campos: `id`, `title`, `description`, `order`, `media_type`, `is_available`, `is_completed`, `content_profile_id`, `quizzes`.
+  - Campos: `id`, `title`, `description`, `order`, `media_type`, `estimated_minutes`, `is_available`, `is_completed`, `content_profile_id`, `quizzes`.
   - `optional_contents` solo se incluye en el detalle del nodo. El listado del camino no lo trae; sí incluye `optional_content_count`.
   - `is_available` e `is_completed` se calculan en función del usuario actual y reglas de negocio (`is_node_available_for_user`, `is_node_completed_by_user`).
 

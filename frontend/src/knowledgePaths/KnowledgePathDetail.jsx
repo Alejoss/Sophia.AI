@@ -37,6 +37,7 @@ import {
   Payments,
 } from '@mui/icons-material';
 import knowledgePathsApi from '../api/knowledgePathsApi';
+import { EstimatedDurationChip, EstimatedDurationText } from './EstimatedDuration';
 import certificatesApi from '../api/certificatesApi';
 import commentsApi from '../api/commentsApi';
 import { AuthContext } from '../context/AuthContext';
@@ -563,6 +564,13 @@ const KnowledgePathDetail = () => {
                   {knowledgePath.author}
                 </Link>
               </Typography>
+              {knowledgePath.estimated_minutes ? (
+                <EstimatedDurationText
+                  minutes={knowledgePath.estimated_minutes}
+                  complete={Boolean(knowledgePath.estimated_minutes_complete)}
+                  sx={{ mb: 1, color: 'white', opacity: 0.95, textShadow: '0 1px 4px rgba(0,0,0,0.8)' }}
+                />
+              ) : null}
               {isCreator && pendingRequests > 0 && (
                 <Button
                   variant="contained"
@@ -726,12 +734,16 @@ const KnowledgePathDetail = () => {
 
       {/* Nodes Section */}
       <Paper elevation={2} sx={{ p: 3, mb: 4, borderRadius: 2 }}>
-        <Stack direction="row" justifyContent="space-between" alignItems="center" sx={{ mb: 3 }}>
-          <Stack direction="row" alignItems="center" spacing={1}>
+          <Stack direction="row" justifyContent="space-between" alignItems="center" sx={{ mb: 3 }}>
+          <Stack direction="row" alignItems="center" spacing={1} flexWrap="wrap" useFlexGap>
             <School color="primary" />
             <Typography variant="h5" sx={{ fontWeight: 600 }}>
               {t('detail.nodesTitle')}
             </Typography>
+            <EstimatedDurationChip
+              minutes={knowledgePath.estimated_minutes}
+              complete={Boolean(knowledgePath.estimated_minutes_complete)}
+            />
           </Stack>
           {knowledgePath.progress?.is_completed && (
             <Chip 
@@ -828,6 +840,7 @@ const KnowledgePathDetail = () => {
                             size="small"
                             variant="outlined"
                           />
+                          <EstimatedDurationChip minutes={node.estimated_minutes} />
                           {quizCount > 0 && (
                             <Chip
                               label="quiz"

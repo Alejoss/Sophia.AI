@@ -34,8 +34,8 @@ import VisibilityOffIcon from "@mui/icons-material/VisibilityOff";
 import ThumbUpIcon from "@mui/icons-material/ThumbUp";
 import ThumbDownIcon from "@mui/icons-material/ThumbDown";
 import CalendarTodayIcon from "@mui/icons-material/CalendarToday";
+import AccessTimeIcon from "@mui/icons-material/AccessTime";
 import StorageIcon from "@mui/icons-material/Storage";
-import FolderIcon from "@mui/icons-material/Folder";
 import SearchIcon from "@mui/icons-material/Search";
 import CloseIcon from "@mui/icons-material/Close";
 import SubtitlesIcon from "@mui/icons-material/Subtitles";
@@ -51,6 +51,8 @@ import {
   buildListingThumbnailSources,
   buildMediaPreviewThumbnailSources } from
 "./ContentListingThumbnail";
+import DurationBadge from "./DurationBadge";
+import { formatDurationMs } from "./formatDuration";
 
 const ContentDisplay = ({
   content,
@@ -148,6 +150,7 @@ const ContentDisplay = ({
     contentData.authored_on ||
     contentData.created_at ||
     fileDetails?.uploaded_at;
+  const durationLabel = formatDurationMs(contentData.duration_ms);
 
   const formatDateTime = (dateString) => {
     if (!dateString) return null;
@@ -459,7 +462,8 @@ const ContentDisplay = ({
                   borderRadius: 0.5,
                   overflow: "hidden",
                   border: "1px solid",
-                  borderColor: "divider"
+                  borderColor: "divider",
+                  position: "relative"
                 }}>
                 
                 <SequentialThumbnail
@@ -471,6 +475,7 @@ const ContentDisplay = ({
                       {t("display.videoUnavailable")}
                     </Typography>
                   } />
+                <DurationBadge durationMs={contentData.duration_ms} />
                 
               </Box>);
 
@@ -530,7 +535,8 @@ const ContentDisplay = ({
                   borderRadius: 0.5,
                   overflow: "hidden",
                   border: "1px solid",
-                  borderColor: "divider"
+                  borderColor: "divider",
+                  position: "relative"
                 }}>
                 
                 <SequentialThumbnail
@@ -542,6 +548,7 @@ const ContentDisplay = ({
                       {t("display.audioUnavailable")}
                     </Typography>
                   } />
+                <DurationBadge durationMs={contentData.duration_ms} />
                 
               </Box>);
 
@@ -793,6 +800,15 @@ const ContentDisplay = ({
                   </Box>
                 }
 
+                {durationLabel &&
+                <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
+                    <AccessTimeIcon fontSize="small" color="action" />
+                    <Typography variant="body2" color="text.primary">
+                      {t("display.duration", { time: durationLabel })}
+                    </Typography>
+                  </Box>
+                }
+
                 {hasFileAvailable && fileDetails?.file_size != null && Number.isFinite(Number(fileDetails.file_size)) &&
                 <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
                     <StorageIcon fontSize="small" color="action" />
@@ -1027,6 +1043,7 @@ const ContentDisplay = ({
                     sx={{ fontSize: "0.75rem" }}>
                     
                     {contentData.media_type}
+                    {durationLabel ? ` · ${durationLabel}` : ""}
                   </Typography>
                 </Box>
                 {showActions && additionalActions &&
@@ -1144,6 +1161,7 @@ const ContentDisplay = ({
                   borderColor: "divider",
                   flexShrink: 0,
                   boxShadow: 1,
+                  position: "relative",
                   "& img": {
                     transition: "transform 0.2s ease-in-out",
                     cursor: "pointer"
@@ -1168,6 +1186,7 @@ const ContentDisplay = ({
                   })}
                   fallback={getMediaTypeIcon(contentData)}
                   loading="lazy" />
+                <DurationBadge durationMs={contentData.duration_ms} />
                 
               </Box>
 
@@ -1467,32 +1486,6 @@ const ContentDisplay = ({
               t("display.clickToView")
               }>
               
-              {onOpenDetails &&
-              <Tooltip title={t("watch.details")}>
-                  <IconButton
-                    size="small"
-                    aria-label={t("watch.details")}
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      onOpenDetails(e);
-                    }}
-                    sx={{
-                      position: "absolute",
-                      top: 8,
-                      right: 8,
-                      zIndex: 2,
-                      bgcolor: "background.paper",
-                      color: "text.secondary",
-                      "&:hover": {
-                        bgcolor: "action.hover",
-                        color: "text.primary"
-                      }
-                    }}>
-                    
-                    <SearchIcon fontSize="small" />
-                  </IconButton>
-                </Tooltip>
-              }
               <CardMedia
                 component="div"
                 sx={{
@@ -1503,7 +1496,9 @@ const ContentDisplay = ({
                   display: "flex",
                   alignItems: "center",
                   justifyContent: "center",
-                  bgcolor: "background.paper"
+                  bgcolor: "background.paper",
+                  position: "relative",
+                  overflow: "hidden"
                 }}>
                 
                 <SequentialThumbnail
@@ -1522,6 +1517,7 @@ const ContentDisplay = ({
                   })}
                   fallback={getMediaTypeIcon(contentData)}
                   loading="lazy" />
+                <DurationBadge durationMs={contentData.duration_ms} />
                 
               </CardMedia>
               <CardContent sx={{
@@ -1571,65 +1567,47 @@ const ContentDisplay = ({
                   </Typography>
                 }
 
-                {/* Card Metadata */}
-                <Box sx={{
-                  mt: 2,
-                  display: "flex",
-                  flexWrap: "wrap",
-                  gap: 1,
-                  "& .MuiChip-root": {
-                    fontSize: {
-                      xs: "0.75rem",
-                      sm: "0.875rem"
-                    }
-                  }
-                }}>
-                  {/* Date - Priority: file upload date > content creation date */}
-                  {cardDate &&
-                  <Chip
-                    icon={<CalendarTodayIcon />}
-                    label={formatDate(cardDate)}
-                    size="small"
-                    variant="outlined" />
-
-                  }
-                  {profile?.collection_name &&
-                  <Chip
-                    icon={<FolderIcon />}
-                    label={profile.collection_name}
-                    size="small"
-                    variant="outlined" />
-
-                  }
-
-                  {hasTranscript &&
-                  <Chip
-                    icon={<SubtitlesIcon />}
-                    label={t("display.transcriptAvailable")}
-                    size="small"
-                    variant="outlined"
-                    color="info" />
-
-                  }
-
-                  {transcriptBtcAnchored &&
-                  <Chip
-                    icon={<VerifiedIcon />}
-                    label={t("display.anchored")}
-                    size="small"
-                    variant="outlined"
-                    color="success" />
-
-                  }
-                </Box>
-                {contentData.vote_count !== undefined && topicId &&
-                <Box sx={{ display: "flex", alignItems: "center", mt: 2 }} onClick={(e) => e.stopPropagation()}>
-                    <VoteComponent
-                    type="content"
-                    ids={{ topicId, contentId: contentData.id }}
-                    initialVoteCount={contentData.vote_count ?? 0}
-                    initialUserVote={contentData.user_vote ?? 0} />
+                {(onOpenDetails || (contentData.vote_count !== undefined && topicId)) &&
+                <Box
+                  sx={{
+                    display: "flex",
+                    alignItems: "center",
+                    gap: 1,
+                    mt: 2
+                  }}>
                   
+                    {contentData.vote_count !== undefined && topicId &&
+                  <Box onClick={(e) => e.stopPropagation()}>
+                      <VoteComponent
+                      type="content"
+                      ids={{ topicId, contentId: contentData.id }}
+                      initialVoteCount={contentData.vote_count ?? 0}
+                      initialUserVote={contentData.user_vote ?? 0} />
+                    
+                    </Box>
+                  }
+                    {onOpenDetails &&
+                  <Tooltip title={t("watch.details")}>
+                      <IconButton
+                      size="small"
+                      aria-label={t("watch.details")}
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        onOpenDetails(e);
+                      }}
+                      sx={{
+                        ml: "auto",
+                        color: "text.secondary",
+                        "&:hover": {
+                          bgcolor: "action.hover",
+                          color: "text.primary"
+                        }
+                      }}>
+                      
+                        <SearchIcon fontSize="small" />
+                      </IconButton>
+                    </Tooltip>
+                  }
                   </Box>
                 }
               </CardContent>

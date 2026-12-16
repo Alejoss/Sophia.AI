@@ -1,4 +1,5 @@
 import { resolveMediaUrl } from '../../utils/fileUtils';
+import { formatDurationMs } from '../formatDuration';
 
 const YOUTUBE_HOSTS = new Set(['youtube.com', 'youtu.be', 'music.youtube.com']);
 
@@ -22,6 +23,16 @@ export function getContentId(item) {
 
 export function getMediaType(item) {
   return String(asContent(item).content?.media_type || '').toUpperCase();
+}
+
+export function getDurationMs(item) {
+  const value = asContent(item).content?.duration_ms;
+  if (value === null || value === undefined || value === '') return null;
+  return value;
+}
+
+export function getDurationLabel(item) {
+  return formatDurationMs(getDurationMs(item));
 }
 
 export function getTitle(item) {

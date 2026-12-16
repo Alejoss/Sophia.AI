@@ -1,8 +1,8 @@
 # Vincent content catalog
 
 Machine contract for the local Vincent worker: find the ids inside a collection,
-then correct a card's thumbnail, display text, and the shared creation date
-(`authored_on`).
+then correct a card's thumbnail, display text, the shared creation date
+(`authored_on`), and the shared playback length (`duration_ms`).
 
 **Implementation**: `acbc_app/content/views_vincent_catalog.py`  
 **Auth**: [`VINCENT_API_KEY`](../deployment/environment-variables.md#vincent_api_key)
@@ -99,6 +99,7 @@ curl -s "https://academiablockchain.com/api/content/collections/2/content/?page=
         "original_title": "Atlas Shrugged",
         "created_at": "2026-01-15T18:04:11Z",
         "authored_on": null,
+        "duration_ms": null,
         "uploaded_by": 4,
         "file_details": {
           "uploaded_at": "2026-01-15T18:04:12Z"
@@ -117,6 +118,7 @@ Ids the update needs:
 | `results[].content.id` | Shared content id. `authored_on` is stored here and is the same for every profile of that content. |
 | `results[].user` | Owner of this profile. |
 | `results[].content.authored_on` | Current creation date, `YYYY-MM-DD` or `null`. |
+| `results[].content.duration_ms` | Playback length in milliseconds, or `null` when it has not been recorded. |
 
 A blank profile title in storage is returned as `original_title`. Hidden items
 (`is_visible` false) appear only for the collection owner.
@@ -134,7 +136,8 @@ key does not authenticate them.
 | `PUT` | `/api/content/content_update/{content_id}/` | Shared content fields. `authored_on` is `YYYY-MM-DD` or `null`, and only the original uploader (or staff) may set it. Source fields (`original_title`, `original_author`, `url`, `media_type`, subtitle flags) stay locked once another user has the content. |
 
 Hiding a profile (`is_visible: false`) requires `is_producer: true` on that
-profile, including on the Vincent update below.
+profile, including on the Vincent update below. Neither of these routes writes
+`duration_ms`.
 
 ---
 
@@ -161,8 +164,8 @@ Partial update. Omitted fields stay as they are. Unknown fields, including
 accepted fields returns **400** `No hay campos para actualizar.`
 
 The key may update a profile that belongs to any user. `authored_on`,
-`original_title`, and `original_author` are on the shared content row, so a
-change is visible from every library that has that content.
+`duration_ms`, `original_title`, and `original_author` are on the shared
+content row, so a change is visible from every library that has that content.
 
 ### Accepted fields
 
@@ -175,6 +178,7 @@ change is visible from every library that has that content.
 | `is_visible` | Profile | `false` is **403** unless this profile is (or is being set as) the producer. |
 | `is_producer` | Profile | Boolean. |
 | `authored_on` | Content | `YYYY-MM-DD`. `null` or `""` clears it. Any other text is **400**. |
+| `duration_ms` | Content | Playback length in whole milliseconds. `1259000` is 20 minutes and 59 seconds. `null` or `""` clears it. Decimals, negative numbers, and other text are **400**. When set, cards and the player show it. |
 | `original_title` | Content | Shared title. Blank clears it. Max 255 characters. |
 | `original_author` | Content | Shared author. Blank clears it. Max 255 characters. |
 
@@ -188,17 +192,17 @@ curl -s -X PATCH \
   "https://academiablockchain.com/api/content/agent/content-profiles/501/" \
   -H "X-Vincent-Key: $VINCENT_API_KEY" \
   -H "Content-Type: application/json" \
-  -d '{"title":"La rebelión de Atlas","author":"Ayn Rand","authored_on":"1957-10-10"}'
+  -d '{"title":"La rebelión de Atlas","author":"Ayn Rand","authored_on":"1957-10-10","duration_ms":1259000}'
 ```
 
-Clear the date:
+Clear the date and the duration:
 
 ```bash
 curl -s -X PATCH \
   "https://academiablockchain.com/api/content/agent/content-profiles/501/" \
   -H "X-Vincent-Key: $VINCENT_API_KEY" \
   -H "Content-Type: application/json" \
-  -d '{"authored_on":null}'
+  -d '{"authored_on":null,"duration_ms":null}'
 ```
 
 ### Thumbnail example
@@ -226,15 +230,15 @@ curl -s -X PATCH \
 ### Response `200`
 
 `ContentProfileSerializer`: profile id, title, author, note, thumbnail URLs,
-visibility, and nested `content` (including `authored_on`, `original_title`,
-and `original_author`).
+visibility, and nested `content` (including `authored_on`, `duration_ms`,
+`original_title`, and `original_author`).
 
 ### Errors
 
 | Status | When |
 |--------|------|
-| **400** | Invalid `authored_on`, thumbnail over 3 MB or not an image, text over 255 characters, thumbnail sent as a plain string, or no accepted field in the body. |
+| **400** | Invalid `authored_on` or `duration_ms`, thumbnail over 3 MB or not an image, text over 255 characters, thumbnail sent as a plain string, or no accepted field in the body. |
 | **403** | Missing, empty, or wrong Vincent key. Also hiding a profile that is not the producer. |
 | **404** | No content profile with that id. |
 
-An invalid `authored_on` does not save the other fields in the same request.
+An invalid `authored_on` or `duration_ms` does not save the other fields in the same request.

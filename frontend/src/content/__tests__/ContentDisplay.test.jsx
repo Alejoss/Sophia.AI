@@ -188,8 +188,111 @@ describe('ContentDisplay', () => {
     expect(onOpen).toHaveBeenCalledTimes(1);
     expect(onOpenDetails).not.toHaveBeenCalled();
 
-    fireEvent.click(screen.getByRole('button', { name: /ver detalles/i }));
+    const detailsButton = screen.getByRole('button', { name: /ver detalles/i });
+    expect(
+      screen.getByText('Análisis del discurso').compareDocumentPosition(detailsButton)
+      & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+    expect(detailsButton).not.toHaveStyle({ position: 'absolute' });
+
+    fireEvent.click(detailsButton);
     expect(onOpenDetails).toHaveBeenCalledTimes(1);
     expect(onOpen).toHaveBeenCalledTimes(1);
+  });
+
+  it('shows the stored duration on a card and hides it when the length is missing', () => {
+    const content = {
+      id: 21,
+      title: 'Capítulo I',
+      author: 'Alejandro',
+      content: {
+        id: 8,
+        media_type: 'VIDEO',
+        original_title: 'Capítulo I',
+        duration_ms: 1_259_000,
+        url: 'https://youtu.be/abcdefghijk',
+      },
+    };
+
+    const { rerender } = render(
+      <AuthContext.Provider value={mockAuthValue}>
+        <MemoryRouter>
+          <ContentDisplay content={content} variant="card" />
+        </MemoryRouter>
+      </AuthContext.Provider>,
+    );
+
+    expect(screen.getByLabelText('Duración 20:59')).toHaveTextContent('20:59');
+
+    rerender(
+      <AuthContext.Provider value={mockAuthValue}>
+        <MemoryRouter>
+          <ContentDisplay
+            content={{ ...content, content: { ...content.content, duration_ms: null } }}
+            variant="card"
+          />
+        </MemoryRouter>
+      </AuthContext.Provider>,
+    );
+
+    expect(screen.queryByLabelText(/duración/i)).not.toBeInTheDocument();
+  });
+
+  it('shows the stored duration in the detailed metadata', () => {
+    renderContentDisplay({
+      id: 22,
+      media_type: 'VIDEO',
+      original_title: 'Capítulo I',
+      duration_ms: 1_259_000,
+      url: 'https://youtu.be/abcdefghijk',
+    });
+
+    expect(screen.getByText('Duración: 20:59')).toBeInTheDocument();
+  });
+
+  it('hides property pills on card grids and keeps them on a single content view', () => {
+    const content = {
+      id: 30,
+      title: 'Peter Thiel on The Portal',
+      author: 'Eric Weinstein',
+      collection_name: 'Colección de prueba',
+      content: {
+        id: 12,
+        media_type: 'VIDEO',
+        original_title: 'Peter Thiel on The Portal',
+        original_author: 'Eric Weinstein',
+        authored_on: '2026-03-25',
+        has_transcript: true,
+        transcript_btc_anchored: true,
+        url: 'https://youtu.be/abcdefghijk',
+      },
+    };
+
+    const { rerender } = render(
+      <AuthContext.Provider value={mockAuthValue}>
+        <MemoryRouter>
+          <ContentDisplay content={content} variant="card" />
+        </MemoryRouter>
+      </AuthContext.Provider>,
+    );
+
+    expect(screen.getByText('Peter Thiel on The Portal')).toBeInTheDocument();
+    expect(screen.queryByText('Transcripción Disponible')).not.toBeInTheDocument();
+    expect(screen.queryByText('Anclada a Bitcoin')).not.toBeInTheDocument();
+    expect(screen.queryByText('Colección de prueba')).not.toBeInTheDocument();
+    expect(screen.queryByText(/25\/0?3\/2026/)).not.toBeInTheDocument();
+
+    rerender(
+      <AuthContext.Provider value={mockAuthValue}>
+        <MemoryRouter>
+          <ContentDisplay content={content} variant="preview" />
+        </MemoryRouter>
+      </AuthContext.Provider>,
+    );
+
+    expect(screen.getByText('Transcripción Disponible')).toBeInTheDocument();
+    expect(screen.getByText('Anclada a Bitcoin')).toBeInTheDocument();
+    expect(screen.getByText(/25\/0?3\/2026/)).toBeInTheDocument();
+    expect(screen.getByText('VIDEO')).toBeInTheDocument();
   });
 });

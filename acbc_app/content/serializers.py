@@ -130,12 +130,14 @@ class ContentSerializer(serializers.ModelSerializer):
         model = Content
         fields = [
             'id', 'media_type', 'file_details', 'topics', 'created_at', 'authored_on',
+            'duration_ms',
             'original_title', 'original_author', 'uploaded_by', 'url',
             'has_spanish_subtitles', 'has_spanish_dubbing',
             'vote_count', 'user_vote', 'favicon',
             'has_file_available', 'is_original_uploader', 'can_suggest_file',
             'has_transcript', 'transcript_btc_anchored',
         ]
+        read_only_fields = ['duration_ms']
     
     def get_file_details(self, obj):
         try:
@@ -900,6 +902,7 @@ class SimpleContentSerializer(serializers.ModelSerializer):
         model = Content
         fields = [
             'id', 'media_type', 'original_title', 'url', 'created_at', 'authored_on',
+            'duration_ms',
             'has_spanish_subtitles', 'has_spanish_dubbing',
             'uploaded_by', 'file_details',
             'has_transcript', 'transcript_btc_anchored',
@@ -994,6 +997,11 @@ class SimpleContentProfileSerializer(serializers.ModelSerializer):
                         if instance.content and instance.content.authored_on
                         else None
                     ),
+                    'duration_ms': (
+                        instance.content.duration_ms
+                        if instance.content
+                        else None
+                    ),
                 }
             }
 
@@ -1017,6 +1025,7 @@ class PreviewContentSerializer(serializers.ModelSerializer):
         fields = [
             'id', 'media_type', 'file_details', 'original_title',
             'original_author', 'uploaded_by', 'url', 'created_at', 'authored_on',
+            'duration_ms',
             'has_spanish_subtitles', 'has_spanish_dubbing',
             'favicon', 'has_file_available', 'is_original_uploader', 'can_suggest_file',
             'has_transcript', 'transcript_btc_anchored',

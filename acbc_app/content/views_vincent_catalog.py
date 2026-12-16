@@ -3,7 +3,8 @@
 The local worker lists a collection with the public collection-content GET,
 then patches the profile id it found. The Vincent key is an operator secret:
 this route is not limited to VINCENT_ACTOR_USER_ID, and it may set the shared
-work date even when other libraries already point at the same content.
+work date and playback duration even when other libraries already point at
+the same content.
 """
 from django.db import transaction
 from rest_framework import status
@@ -25,6 +26,42 @@ PROFILE_FIELDS = (
 )
 CONTENT_TEXT_FIELDS = ('original_title', 'original_author')
 TEXT_MAX_LENGTH = 255
+DURATION_MS_MAX = 2_147_483_647
+
+
+class DurationError(Exception):
+    """duration_ms was present but not a whole number of milliseconds."""
+
+
+def parse_duration_ms(value):
+    """Playback length in milliseconds. Blank means unset."""
+    if value is None or value == '':
+        return None
+    if isinstance(value, bool):
+        raise DurationError()
+    if isinstance(value, str):
+        raw = value.strip()
+        if not raw:
+            return None
+        if not raw.isdigit():
+            raise DurationError()
+        value = int(raw)
+    if isinstance(value, float) or not isinstance(value, int):
+        raise DurationError()
+    if value < 0 or value > DURATION_MS_MAX:
+        raise DurationError()
+    return value
+
+
+def duration_error_response():
+    return Response(
+        {
+            'duration_ms': [
+                'duration_ms debe ser un entero de milisegundos mayor o igual a 0, o null para quitarlo.'
+            ]
+        },
+        status=status.HTTP_400_BAD_REQUEST,
+    )
 
 
 def _flag(value):
@@ -41,7 +78,7 @@ def _blank_text(value):
 
 
 class VincentContentProfileUpdateView(APIView):
-    """Patch one content profile's card fields and the shared work date."""
+    """Patch one content profile's card fields, work date, and playback duration."""
 
     authentication_classes = []
     permission_classes = [VincentMachinePermission]
@@ -63,6 +100,8 @@ class VincentContentProfileUpdateView(APIView):
             content_updates = self._content_updates(request)
         except AuthoredOnError:
             return authored_on_error_response()
+        except DurationError:
+            return duration_error_response()
         if isinstance(content_updates, Response):
             return content_updates
 
@@ -107,6 +146,8 @@ class VincentContentProfileUpdateView(APIView):
         updates = {}
         if 'authored_on' in request.data:
             updates['authored_on'] = parse_authored_on(request.data.get('authored_on'))
+        if 'duration_ms' in request.data:
+            updates['duration_ms'] = parse_duration_ms(request.data.get('duration_ms'))
         for field in CONTENT_TEXT_FIELDS:
             if field not in request.data:
                 continue
