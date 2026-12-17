@@ -34,7 +34,7 @@ import VisibilityIcon from '@mui/icons-material/Visibility';
 import VisibilityOffIcon from '@mui/icons-material/VisibilityOff';
 import EventDateTimeField from './EventDateTimeField';
 import EventLandingField from './EventLandingField';
-import { eventDatesAreOrdered, formatDateTimeForInput } from '../utils/dateUtils';
+import { eventDateTimeForApi, eventDatesAreOrdered, formatDateTimeForInput } from '../utils/dateUtils';
 import { applyApiErrorsToForm } from '../utils/apiFormErrors';
 import useAuthErrorHandler, { AUTH_ERROR_STRATEGY } from '../hooks/useAuthErrorHandler';
 
@@ -223,6 +223,8 @@ const EventEdit = () => {
       Object.keys(form).forEach((key) => {
         if (key === 'reference_price') {
           formData.append(key, form[key] ? parseFloat(form[key]) : 0);
+        } else if (key === 'date_start' || key === 'date_end') {
+          formData.append(key, eventDateTimeForApi(form[key]));
         } else {
           formData.append(key, form[key]);
         }
