@@ -118,6 +118,20 @@ class EventSerializerTest(TestCase):
         self.assertEqual(event.date_start.hour, 15)
         self.assertEqual(event.date_start.minute, 30)
 
+    def test_event_serializer_keeps_a_utc_instant_with_milliseconds(self):
+        """The form sends local wall time as toISOString(), including .000Z."""
+        self.event_data['date_start'] = '2026-12-17T23:00:00.000Z'
+        self.event_data['date_end'] = '2026-12-18T01:00:00.000Z'
+
+        serializer = EventSerializer(data=self.event_data, context={'request': self.request})
+        self.assertTrue(serializer.is_valid(), serializer.errors)
+        event = serializer.save()
+
+        self.assertTrue(event.date_start_has_time)
+        self.assertEqual(event.date_start.hour, 23)
+        self.assertEqual(event.date_start.minute, 0)
+        self.assertTrue(serializer.data['date_start'].startswith('2026-12-17T23:00:00'))
+
     def test_event_serializer_validation_date_end_equals_start(self):
         """Test validation when end date equals start date."""
         start_time = timezone.now() + timezone.timedelta(days=7)

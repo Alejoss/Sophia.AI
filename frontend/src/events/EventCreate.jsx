@@ -31,7 +31,7 @@ import VisibilityOffIcon from '@mui/icons-material/VisibilityOff';
 import EventDateTimeField from './EventDateTimeField';
 import EventLandingField from './EventLandingField';
 import { applyApiErrorsToForm } from '../utils/apiFormErrors';
-import { eventDatesAreOrdered, eventStartIsUpcoming } from '../utils/dateUtils';
+import { eventDateTimeForApi, eventDatesAreOrdered, eventStartIsUpcoming } from '../utils/dateUtils';
 
 const PLATFORM_CHOICES = [
   { value: 'google_meet', label: 'Google Meet' },
@@ -187,6 +187,8 @@ const EventCreate = () => {
       Object.keys(form).forEach((key) => {
         if (key === 'reference_price') {
           formData.append(key, form[key] ? parseFloat(form[key]) : 0);
+        } else if (key === 'date_start' || key === 'date_end') {
+          formData.append(key, eventDateTimeForApi(form[key]));
         } else {
           formData.append(key, form[key]);
         }

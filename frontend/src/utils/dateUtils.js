@@ -30,6 +30,38 @@ export const combineEventDateTime = (date, time) => {
 
 export const eventValueHasTime = (value) => Boolean(splitEventDateTime(value).time);
 
+const OFFSET_RE = /(?:[zZ]|[+-]\d{2}:?\d{2})$/;
+const WALL_CLOCK_RE = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})(?::(\d{2}))?$/;
+
+/**
+ * Value the API should store.
+ * A date with no clock time stays `YYYY-MM-DD` (the server anchors that day at noon UTC).
+ * A clock time is the user's local wall time. It is sent as a UTC instant so 18:00 in
+ * UTC-5 is stored as 23:00Z and shown again as 18:00, instead of as 13:00.
+ */
+export const eventDateTimeForApi = (value) => {
+  if (value == null) return '';
+  const text = String(value).trim();
+  if (!text) return '';
+  if (!eventValueHasTime(text)) return text.slice(0, 10);
+  if (OFFSET_RE.test(text)) {
+    const parsed = new Date(text);
+    return Number.isNaN(parsed.getTime()) ? text : parsed.toISOString();
+  }
+  const match = text.match(WALL_CLOCK_RE);
+  if (!match) return text;
+  const [, year, month, day, hour, minute, second] = match;
+  const local = new Date(
+    Number(year),
+    Number(month) - 1,
+    Number(day),
+    Number(hour),
+    Number(minute),
+    Number(second || 0),
+  );
+  return Number.isNaN(local.getTime()) ? text : local.toISOString();
+};
+
 export const formatDateTimeForInput = (dateString, hasTime = true) => {
   if (!dateString) return '';
   if (!hasTime) return String(dateString).slice(0, 10);

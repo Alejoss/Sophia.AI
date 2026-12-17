@@ -12,7 +12,9 @@ def normalize_optional_event_datetime(value):
 
     A blank value becomes ``(None, False)``. A ``YYYY-MM-DD`` string is stored
     at noon UTC so the calendar day does not shift across time zones, and
-    ``has_time`` is False. Any other value is a real clock time.
+    ``has_time`` is False. Any other value is a real clock time. A clock time
+    with no offset is read as UTC, so the client sends the user's wall time
+    as a UTC instant (``Z``).
     """
     if value is None:
         return None, False
