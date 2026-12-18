@@ -27,7 +27,7 @@ const EventsList = () => {
   const [events, setEvents] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
-  const { banner: subscription, ready: subscriptionReady } = useSubscriptionBanner();
+  const { banners: subscriptions, ready: subscriptionReady } = useSubscriptionBanner();
 
   const loadEvents = async () => {
     try {
@@ -106,8 +106,12 @@ const EventsList = () => {
 
   return (
     <Container maxWidth="lg" sx={{ py: 3 }}>
-      {subscription ? <SubscribedEventBanner banner={subscription} /> : null}
-      {subscriptionReady ? <FeaturedEventBanner hiddenEventId={subscription?.event_id} /> : null}
+      {subscriptions.map((subscription) => (
+        <SubscribedEventBanner key={subscription.event_id} banner={subscription} />
+      ))}
+      {subscriptionReady ? (
+        <FeaturedEventBanner hiddenEventIds={subscriptions.map((subscription) => subscription.event_id)} />
+      ) : null}
       <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 3, gap: 2, flexWrap: 'wrap' }}>
         <Typography variant="h4" sx={{ fontWeight: 600 }}>
           {t('listTitle')}
