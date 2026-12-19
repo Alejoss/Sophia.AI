@@ -458,7 +458,7 @@ class KnowledgePathDetailView(APIView):
                         'nodes',
                         queryset=Node.objects.annotate(
                             optional_content_count=Count('optional_contents'),
-                        ),
+                        ).order_by('order'),
                     ),
                 ),
                 pk=pk,
