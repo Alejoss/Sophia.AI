@@ -6,13 +6,10 @@ export function formatEstimatedMinutes(value, t) {
   if (value === null || value === undefined || value === '') return null;
   const minutes = Number(value);
   if (!Number.isInteger(minutes) || minutes < 1) return null;
-  const hours = Math.floor(minutes / 60);
-  const rest = minutes % 60;
-  if (hours > 0 && rest > 0) {
-    return t('common.estimatedHoursMinutes', { hours, minutes: rest });
-  }
-  if (hours > 0) {
-    return t('common.estimatedHours', { count: hours });
+  // One unit only: whole hours stay in hours, everything else stays in minutes.
+  // 90 is "90 min", 60 is "1 h", 63 is "63 min".
+  if (minutes >= 60 && minutes % 60 === 0) {
+    return t('common.estimatedHours', { count: minutes / 60 });
   }
   return t('common.estimatedMinutesValue', { count: minutes });
 }

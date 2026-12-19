@@ -155,10 +155,7 @@ const KnowledgePathsByUser = ({ userId, authorName }) => {
                     {path.description}
                   </Typography>
                   <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 1 }}>
-                    <EstimatedDurationChip
-                      minutes={path.estimated_minutes}
-                      complete={Boolean(path.estimated_minutes_complete)}
-                    />
+                    <EstimatedDurationChip minutes={path.estimated_minutes} />
                     <VoteComponent
                       type="knowledge_path"
                       ids={{ pathId: path.id }}

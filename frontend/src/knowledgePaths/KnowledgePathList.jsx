@@ -244,10 +244,7 @@ const KnowledgePathList = () => {
                       ) : (
                         <Chip size="small" variant="outlined" label={t('common.free')} />
                       )}
-                      <EstimatedDurationChip
-                        minutes={path.estimated_minutes}
-                        complete={Boolean(path.estimated_minutes_complete)}
-                      />
+                      <EstimatedDurationChip minutes={path.estimated_minutes} />
                       <VoteComponent
                         type="knowledge_path"
                         ids={{ pathId: path.id }}
