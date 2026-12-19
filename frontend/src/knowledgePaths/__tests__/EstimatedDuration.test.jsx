@@ -10,8 +10,10 @@ describe('EstimatedDuration', () => {
     expect(screen.queryByText(/unos/i)).not.toBeInTheDocument();
   });
 
-  it('keeps the partial prefix when some nodes have no estimate', () => {
-    renderWithProviders(<EstimatedDurationText minutes={45} complete={false} />);
-    expect(screen.getByText('Al menos 45 min')).toBeInTheDocument();
+  it('shows a mixed hour total as minutes', () => {
+    renderWithProviders(<EstimatedDurationText minutes={63} />);
+    expect(screen.getByText('63 min')).toBeInTheDocument();
+    expect(screen.queryByText(/al menos/i)).not.toBeInTheDocument();
+    expect(screen.queryByText(/1 h/i)).not.toBeInTheDocument();
   });
 });
