@@ -1,6 +1,7 @@
 {
   "listTitle": "Events",
   "subscriptionBanner": {
+    "kicker": "You are subscribed",
     "enrolled": "You are subscribed to {{title}}",
     "startingSoon": "Starting soon"
   },

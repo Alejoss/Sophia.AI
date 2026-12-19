@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   combineEventDateTime,
+  eventDateTimeForApi,
   eventDatesAreOrdered,
   eventHasEnded,
   eventHasStarted,
@@ -25,6 +26,32 @@ describe('optional event clock time', () => {
 
   it('loads a date-only event back into the form without a clock time', () => {
     expect(formatDateTimeForInput('2026-11-16T12:00:00Z', false)).toBe('2026-11-16');
+  });
+
+  it('sends a clock time as the same UTC instant and leaves a date-only value unchanged', () => {
+    expect(eventDateTimeForApi('')).toBe('');
+    expect(eventDateTimeForApi('2026-12-17')).toBe('2026-12-17');
+    expect(eventDateTimeForApi('  2026-12-17  ')).toBe('2026-12-17');
+
+    const sent = eventDateTimeForApi('2026-12-17T18:00');
+    expect(sent.endsWith('Z')).toBe(true);
+    expect(new Date(sent).getTime()).toBe(new Date(2026, 11, 17, 18, 0, 0).getTime());
+
+    const offsetMinutes = new Date(2026, 11, 17, 18, 0, 0).getTimezoneOffset();
+    const utcMinutes = ((18 * 60 + offsetMinutes) % (24 * 60) + 24 * 60) % (24 * 60);
+    const instant = new Date(sent);
+    expect(instant.getUTCHours() * 60 + instant.getUTCMinutes()).toBe(utcMinutes);
+  });
+
+  it('keeps 18:00 in Ecuador as 23:00 UTC so the page does not show 13:00', () => {
+    // The Spanish labels below are the es-ES rendering of those instants in UTC-5.
+    const offset = new Date(2026, 11, 17, 18, 0, 0).getTimezoneOffset();
+    if (offset !== 300) return;
+    expect(eventDateTimeForApi('2026-12-17T18:00')).toBe('2026-12-17T23:00:00.000Z');
+    const storedAsUtc = formatEventWhen('2026-12-17T18:00:00Z', true, 'es-ES', { month: 'long' });
+    const storedAsInstant = formatEventWhen('2026-12-17T23:00:00.000Z', true, 'es-ES', { month: 'long' });
+    expect(storedAsUtc).toBe('17 de diciembre de 2026 a las 13:00');
+    expect(storedAsInstant).toBe('17 de diciembre de 2026 a las 18:00');
   });
 
   it('loads a timed event as local wall time', () => {

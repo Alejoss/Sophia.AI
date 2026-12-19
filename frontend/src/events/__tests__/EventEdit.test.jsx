@@ -116,6 +116,41 @@ describe('EventEdit', () => {
     expect(formData.get('date_end')).toBe('2027-01-11');
   });
 
+  it('sends a saved clock time back as the same UTC instant', async () => {
+    const user = userEvent.setup();
+    const start = '2026-12-17T23:00:00.000Z';
+    mockFetchEventById.mockResolvedValue({
+      id: 12,
+      title: 'Evento original',
+      description: 'Descripción original',
+      event_type: 'LIVE_COURSE',
+      platform: '',
+      other_platform: '',
+      reference_price: '0',
+      date_start: start,
+      date_end: '2026-12-17T12:00:00Z',
+      date_start_has_time: true,
+      date_end_has_time: false,
+      schedule_description: '',
+      is_visible: true,
+      image: null,
+    });
+    mockUpdateEvent.mockResolvedValue({ id: 12 });
+
+    renderWithProviders(<EventEdit />);
+
+    await screen.findByDisplayValue('Evento original');
+    await user.click(screen.getByRole('button', { name: /actualizar evento/i }));
+
+    await waitFor(() => {
+      expect(mockUpdateEvent).toHaveBeenCalledTimes(1);
+    });
+    const formData = mockUpdateEvent.mock.calls[0][1];
+    expect(formData.get('date_start')).toMatch(/Z$/);
+    expect(new Date(formData.get('date_start')).getTime()).toBe(new Date(start).getTime());
+    expect(formData.get('date_end')).toBe('2026-12-17');
+  });
+
   it('shows a Spanish alert when the API call fails', async () => {
     const user = userEvent.setup();
     mockUpdateEvent.mockRejectedValue({

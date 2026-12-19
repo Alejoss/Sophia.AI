@@ -80,17 +80,30 @@ describe('EventsList', () => {
 
   it('shows the subscription banner and keeps a different site banner', async () => {
     fetchEvents.mockResolvedValue([]);
-    fetchSubscriptionBanner.mockResolvedValue({
-      event_id: 4,
-      title: 'La Real Historia de Bitcoin',
-      path: '/cursos/real-historia-bitcoin',
-      has_course_page: true,
-      starts_soon: true,
-      desktop_image: null,
-      mobile_image: null,
-      date_start: '2026-11-30T06:00:00Z',
-      date_start_has_time: true,
-    });
+    fetchSubscriptionBanner.mockResolvedValue([
+      {
+        event_id: 4,
+        title: 'La Real Historia de Bitcoin',
+        course_title: 'La Real Historia de Bitcoin y la Guerra por las Criptomonedas',
+        path: '/cursos/real-historia-bitcoin',
+        landing_path: '/cursos/real-historia-bitcoin',
+        has_course_page: true,
+        starts_soon: true,
+        date_start: '2026-11-30T06:00:00Z',
+        date_start_has_time: true,
+      },
+      {
+        event_id: 6,
+        title: 'Primera Clase - Real Historia BTC',
+        course_title: 'La Real Historia de Bitcoin y la Guerra por las Criptomonedas',
+        path: '/cursos/real-historia-bitcoin',
+        landing_path: '/cursos/real-historia-bitcoin',
+        has_course_page: true,
+        starts_soon: false,
+        date_start: '2026-12-17T18:00:00Z',
+        date_start_has_time: true,
+      },
+    ]);
     fetchCurrentFeaturedEvent.mockResolvedValue({
       event_id: 9,
       title: 'Hackathon BCH',
@@ -105,24 +118,27 @@ describe('EventsList', () => {
       name: /estás inscrito en la real historia de bitcoin/i,
     });
     expect(subscribed).toHaveAttribute('href', '/cursos/real-historia-bitcoin');
+    expect(subscribed).toHaveTextContent(/este evento pertenece al curso/i);
     expect(subscribed).toHaveTextContent(/empieza pronto/i);
+    const firstClass = screen.getByRole('link', {
+      name: /estás inscrito en primera clase - real historia btc/i,
+    });
+    expect(firstClass).toHaveAttribute('href', '/cursos/real-historia-bitcoin');
     const promo = await screen.findByRole('link', { name: /hackathon bch/i });
     expect(promo).toHaveAttribute('href', '/events/9');
   });
 
   it('does not repeat the site banner when it is the subscribed event', async () => {
     fetchEvents.mockResolvedValue([]);
-    fetchSubscriptionBanner.mockResolvedValue({
+    fetchSubscriptionBanner.mockResolvedValue([{
       event_id: 9,
       title: 'Hackathon BCH',
       path: '/events/9',
       has_course_page: false,
       starts_soon: true,
-      desktop_image: 'http://localhost/course-desktop.jpg',
-      mobile_image: 'http://localhost/course-mobile.jpg',
       date_start: '2026-11-30T06:00:00Z',
       date_start_has_time: true,
-    });
+    }]);
     fetchCurrentFeaturedEvent.mockResolvedValue({
       event_id: 9,
       title: 'Hackathon BCH',
@@ -133,9 +149,9 @@ describe('EventsList', () => {
 
     renderWithProviders(<EventsList />);
 
-    const link = await screen.findByRole('link', { name: /estás inscrito en hackathon bch/i });
+    const link = await screen.findByRole('link', { name: /hackathon bch/i });
     expect(link).toHaveAttribute('href', '/events/9');
-    expect(document.querySelectorAll('img')).toHaveLength(1);
-    expect(link.querySelector('img')).toHaveAttribute('src', 'http://localhost/course-desktop.jpg');
+    expect(screen.queryByRole('link', { name: /hackathon bch/i })).toBe(link);
+    expect(document.querySelectorAll('img')).toHaveLength(0);
   });
 });
