@@ -1,8 +1,9 @@
-"""The events-page banner for a visitor who is registered for an event.
+"""The events-page banners for a visitor who is subscribed to upcoming events.
 
-It reuses the desktop and mobile images configured for that event. The link
-opens the published course page when the event has one, and the event page
-otherwise. A start within the next week is called out as starting soon.
+A visitor is subscribed when they registered for the event, or when they paid
+for a course that includes it. Ended events are left out. Each banner opens
+the published course page when the event has one, and the event page otherwise.
+A start within the next week is called out as starting soon.
 """
 
 from datetime import datetime, timedelta, timezone as datetime_timezone
@@ -12,10 +13,10 @@ from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
-from content.utils import build_media_url
 from events.featured import _banner_path, _schedule
-from events.models import EventRegistration, FeaturedEvent
+from events.models import Event, EventRegistration, FeaturedEvent
 from events.serializers import _landing_page_for_event
+from payments.models import CourseEvent, CoursePurchase
 
 SOON = timedelta(days=7)
 _FAR = datetime.max.replace(tzinfo=datetime_timezone.utc)
@@ -31,72 +32,84 @@ def event_starts_soon(event, now=None):
     return event.date_start <= now + SOON
 
 
-def _placement_images(event, request):
-    placement = getattr(event, 'feature_placement', None)
-    if placement is None or not placement.has_both_images:
-        return None, None
-    return (
-        build_media_url(placement.desktop_image, request),
-        build_media_url(placement.mobile_image, request),
-    )
-
-
 def _rank(event, now):
     """Lower sorts first. Ended events are not candidates."""
     if FeaturedEvent.event_is_over(event, now):
         return None
-    landing = _landing_page_for_event(event)
     if event_starts_soon(event, now):
         tier = 0
-    elif landing:
-        tier = 1
     elif not event.has_started(now):
-        tier = 2
+        tier = 1
     else:
-        tier = 3
+        tier = 2
     return (tier, event.date_start or _FAR, event.id)
 
 
-def subscription_banner_for(user, request, now=None):
-    """The one subscription banner for this visitor, or None."""
-    if not getattr(user, 'is_authenticated', False):
-        return None
-    now = now or timezone.now()
-    registrations = (
-        EventRegistration.objects
-        .filter(user=user, registration_status='REGISTERED', event__deleted=False)
-        .select_related('event', 'event__feature_placement')
-        .prefetch_related('event__course_links__course')
-    )
-    chosen = None
-    chosen_rank = None
-    for registration in registrations:
-        rank = _rank(registration.event, now)
-        if rank is None:
-            continue
-        if chosen_rank is None or rank < chosen_rank:
-            chosen = registration.event
-            chosen_rank = rank
-    if chosen is None:
-        return None
-    landing = _landing_page_for_event(chosen)
-    desktop_image, mobile_image = _placement_images(chosen, request)
+def _subscribed_event_ids(user):
+    registered_ids = EventRegistration.objects.filter(
+        user=user,
+        registration_status='REGISTERED',
+        event__deleted=False,
+    ).values_list('event_id', flat=True)
+    enrolled_course_ids = CoursePurchase.objects.filter(
+        user=user,
+        payment_status='PAID',
+    ).values_list('course_id', flat=True)
+    course_event_ids = CourseEvent.objects.filter(
+        course_id__in=enrolled_course_ids,
+        event__deleted=False,
+        event__is_visible=True,
+    ).values_list('event_id', flat=True)
+    return set(registered_ids) | set(course_event_ids)
+
+
+def _banner_payload(event, now):
+    landing = _landing_page_for_event(event)
     return {
-        'event_id': chosen.id,
-        'title': chosen.title,
-        'path': _banner_path(chosen),
+        'event_id': event.id,
+        'title': event.title,
+        'course_title': (landing or {}).get('title') or '',
+        'path': _banner_path(event),
         'has_course_page': bool(landing and landing.get('path')),
-        'starts_soon': event_starts_soon(chosen, now),
-        'desktop_image': desktop_image,
-        'mobile_image': mobile_image,
-        **_schedule(chosen),
+        'landing_path': (landing or {}).get('path') or '',
+        'starts_soon': event_starts_soon(event, now),
+        **_schedule(event),
     }
 
 
+def subscription_banners_for(user, request=None, now=None):
+    """Every current subscription banner for this visitor, soonest first."""
+    if not getattr(user, 'is_authenticated', False):
+        return []
+    now = now or timezone.now()
+    event_ids = _subscribed_event_ids(user)
+    if not event_ids:
+        return []
+    events = (
+        Event.objects
+        .filter(id__in=event_ids, deleted=False)
+        .prefetch_related('course_links__course')
+    )
+    ranked = []
+    for event in events:
+        rank = _rank(event, now)
+        if rank is None:
+            continue
+        ranked.append((rank, event))
+    ranked.sort(key=lambda item: item[0])
+    return [_banner_payload(event, now) for _, event in ranked]
+
+
+def subscription_banner_for(user, request, now=None):
+    """The first subscription banner for this visitor, or None."""
+    banners = subscription_banners_for(user, request, now=now)
+    return banners[0] if banners else None
+
+
 class SubscriptionBannerView(APIView):
-    """Banner for the signed-in visitor's registration. Anonymous visitors get none."""
+    """Banners for the signed-in visitor's current subscriptions. Anonymous visitors get none."""
 
     permission_classes = [AllowAny]
 
     def get(self, request):
-        return Response(subscription_banner_for(request.user, request))
+        return Response(subscription_banners_for(request.user, request))

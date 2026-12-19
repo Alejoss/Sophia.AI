@@ -3,7 +3,7 @@ import { fetchCurrentFeaturedEvent } from '../api/eventsApi';
 import { useDateLocales } from '../hooks/useDateLocales';
 import EventBannerFrame, { eventBannerWhen } from './EventBannerFrame';
 
-const FeaturedEventBanner = ({ hiddenEventId = null }) => {
+const FeaturedEventBanner = ({ hiddenEventId = null, hiddenEventIds = [] }) => {
   const { intl } = useDateLocales();
   const [featured, setFeatured] = useState(null);
 
@@ -24,7 +24,11 @@ const FeaturedEventBanner = ({ hiddenEventId = null }) => {
   }, []);
 
   if (!featured) return null;
-  if (hiddenEventId != null && String(featured.event_id) === String(hiddenEventId)) return null;
+  const hiddenIds = [
+    ...(hiddenEventId != null ? [hiddenEventId] : []),
+    ...hiddenEventIds,
+  ].map(String);
+  if (hiddenIds.includes(String(featured.event_id))) return null;
 
   const when = eventBannerWhen(featured, intl);
 
