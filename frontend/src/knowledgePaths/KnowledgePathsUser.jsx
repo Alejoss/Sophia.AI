@@ -254,10 +254,7 @@ const KnowledgePathsUser = () => {
                       color={path.is_visible ? 'success' : 'default'}
                       size="small"
                       variant="outlined" />
-                        <EstimatedDurationChip
-                          minutes={path.estimated_minutes}
-                          complete={Boolean(path.estimated_minutes_complete)}
-                        />
+                        <EstimatedDurationChip minutes={path.estimated_minutes} />
                       </Stack>
                       <Typography
                     variant="body2"
@@ -431,10 +428,7 @@ const KnowledgePathsUser = () => {
                         {path.description}
                       </Typography>
                       <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 1 }}>
-                        <EstimatedDurationChip
-                          minutes={path.estimated_minutes}
-                          complete={Boolean(path.estimated_minutes_complete)}
-                        />
+                        <EstimatedDurationChip minutes={path.estimated_minutes} />
                         <VoteComponent
                       type="knowledge_path"
                       ids={{ pathId: path.id }}

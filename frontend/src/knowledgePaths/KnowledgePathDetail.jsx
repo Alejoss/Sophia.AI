@@ -567,7 +567,6 @@ const KnowledgePathDetail = () => {
               {knowledgePath.estimated_minutes ? (
                 <EstimatedDurationText
                   minutes={knowledgePath.estimated_minutes}
-                  complete={Boolean(knowledgePath.estimated_minutes_complete)}
                   sx={{ mb: 1, color: 'white', opacity: 0.95, textShadow: '0 1px 4px rgba(0,0,0,0.8)' }}
                 />
               ) : null}
@@ -740,10 +739,7 @@ const KnowledgePathDetail = () => {
             <Typography variant="h5" sx={{ fontWeight: 600 }}>
               {t('detail.nodesTitle')}
             </Typography>
-            <EstimatedDurationChip
-              minutes={knowledgePath.estimated_minutes}
-              complete={Boolean(knowledgePath.estimated_minutes_complete)}
-            />
+            <EstimatedDurationChip minutes={knowledgePath.estimated_minutes} />
           </Stack>
           {knowledgePath.progress?.is_completed && (
             <Chip 

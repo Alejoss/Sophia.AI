@@ -6,17 +6,18 @@ import {
 } from '../formatEstimatedMinutes';
 
 const t = (key, vars = {}) => {
-  if (key === 'common.estimatedHoursMinutes') return `${vars.hours} h ${vars.minutes} min`;
   if (key === 'common.estimatedHours') return `${vars.count} h`;
   if (key === 'common.estimatedMinutesValue') return `${vars.count} min`;
   return key;
 };
 
 describe('formatEstimatedMinutes', () => {
-  it('formats minutes and hours', () => {
-    expect(formatEstimatedMinutes(45, t)).toBe('45 min');
+  it('uses one unit: minutes, or hours when the time is a whole hour', () => {
+    expect(formatEstimatedMinutes(16, t)).toBe('16 min');
+    expect(formatEstimatedMinutes(63, t)).toBe('63 min');
+    expect(formatEstimatedMinutes(90, t)).toBe('90 min');
     expect(formatEstimatedMinutes(60, t)).toBe('1 h');
-    expect(formatEstimatedMinutes(135, t)).toBe('2 h 15 min');
+    expect(formatEstimatedMinutes(180, t)).toBe('3 h');
   });
 
   it('hides blank or invalid values', () => {

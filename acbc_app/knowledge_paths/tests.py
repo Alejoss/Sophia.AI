@@ -3,7 +3,7 @@ from django.urls import reverse
 from rest_framework.test import APITestCase
 from rest_framework import status
 from django.contrib.auth.models import User
-from knowledge_paths.models import KnowledgePath, Node
+from knowledge_paths.models import KnowledgePath, Node, NodeOptionalContent
 from content.models import Content, ContentProfile
 from profiles.models import UserNodeCompletion
 from django.utils import timezone
@@ -327,3 +327,77 @@ class KnowledgePathDurationListTests(APITestCase):
         match = next(item for item in response.data['results'] if item['id'] == self.path.id)
         self.assertEqual(match['estimated_minutes'], 40)
         self.assertTrue(match['estimated_minutes_complete'])
+
+
+class KnowledgePathDetailNodeOrderTests(APITestCase):
+    """GET /api/knowledge_paths/<id>/ must list nodes by stored order.
+
+    The detail view annotates optional-content counts. That GROUP BY drops
+    Node.Meta.ordering, so the queryset needs an explicit order_by('order').
+    """
+
+    def setUp(self):
+        self.user = User.objects.create_user(
+            username='author',
+            email='author@example.com',
+            password='testpass123',
+        )
+        self.client.force_authenticate(user=self.user)
+        self.path = KnowledgePath.objects.create(
+            title='Ordered path',
+            description='Nodes inserted out of chapter order',
+            author=self.user,
+            is_visible=True,
+        )
+        # Insertion order is Rituales, Wuhan, Datos. Saved chapter order is
+        # Datos, Wuhan, Rituales.
+        self.rituales = Node.objects.create(
+            knowledge_path=self.path,
+            title='Rituales',
+            media_type='TEXT',
+            order=3,
+        )
+        self.wuhan = Node.objects.create(
+            knowledge_path=self.path,
+            title='Wuhan',
+            media_type='TEXT',
+            order=2,
+        )
+        self.datos = Node.objects.create(
+            knowledge_path=self.path,
+            title='Datos',
+            media_type='TEXT',
+            order=1,
+        )
+        NodeOptionalContent.objects.create(
+            node=self.datos,
+            kind=NodeOptionalContent.KIND_EXTERNAL,
+            url='https://example.com/datos',
+            title='Datos extra',
+            order=1,
+        )
+        NodeOptionalContent.objects.create(
+            node=self.wuhan,
+            kind=NodeOptionalContent.KIND_EXTERNAL,
+            url='https://example.com/wuhan-a',
+            title='Wuhan extra A',
+            order=1,
+        )
+        NodeOptionalContent.objects.create(
+            node=self.wuhan,
+            kind=NodeOptionalContent.KIND_EXTERNAL,
+            url='https://example.com/wuhan-b',
+            title='Wuhan extra B',
+            order=2,
+        )
+
+    def test_detail_returns_nodes_by_order_with_optional_content_counts(self):
+        url = reverse('knowledge_paths:knowledge-path-detail', args=[self.path.id])
+        response = self.client.get(url)
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        titles = [node['title'] for node in response.data['nodes']]
+        orders = [node['order'] for node in response.data['nodes']]
+        counts = [node['optional_content_count'] for node in response.data['nodes']]
+        self.assertEqual(titles, ['Datos', 'Wuhan', 'Rituales'])
+        self.assertEqual(orders, [1, 2, 3])
+        self.assertEqual(counts, [1, 2, 0])

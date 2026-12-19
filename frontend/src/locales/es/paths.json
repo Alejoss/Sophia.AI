@@ -28,9 +28,7 @@
     "estimatedMinutesValue_one": "{{count}} min",
     "estimatedMinutesValue_other": "{{count}} min",
     "estimatedHours_one": "{{count}} h",
-    "estimatedHours_other": "{{count}} h",
-    "estimatedHoursMinutes": "{{hours}} h {{minutes}} min",
-    "estimatedTimePartial": "Al menos {{time}}"
+    "estimatedHours_other": "{{count}} h"
   },
   "list": {
     "title": "Caminos de Conocimiento",
