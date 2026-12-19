@@ -6,7 +6,6 @@ import {
 } from '../formatEstimatedMinutes';
 
 const t = (key, vars = {}) => {
-  if (key === 'common.estimatedHoursMinutes') return `${vars.hours} h ${vars.minutes} min`;
   if (key === 'common.estimatedHours') return `${vars.count} h`;
   if (key === 'common.estimatedMinutesValue') return `${vars.count} min`;
   return key;
