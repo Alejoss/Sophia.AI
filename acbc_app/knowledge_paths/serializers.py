@@ -212,6 +212,8 @@ class KnowledgePathSerializer(EstimatedDurationMixin, serializers.ModelSerialize
             proposal = obj.funding_proposal
         except PathProposal.DoesNotExist:
             return None
+        if proposal.deleted:
+            return None
         return {
             'id': proposal.pk,
             'status': proposal.status,

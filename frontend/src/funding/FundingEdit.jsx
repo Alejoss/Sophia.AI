@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Link as RouterLink, useParams } from 'react-router-dom';
+import { Link as RouterLink, useNavigate, useParams } from 'react-router-dom';
 import { useForm, Controller } from 'react-hook-form';
 import * as yup from 'yup';
 import { yupResolver } from '@hookform/resolvers/yup';
@@ -15,6 +15,10 @@ import {
   Card,
   CardContent,
   Container,
+  Dialog,
+  DialogActions,
+  DialogContent,
+  DialogTitle,
   Stack,
   TextField,
   Typography,
@@ -72,16 +76,28 @@ function editSchema(locked) {
   });
 }
 
+function investigationCanBeDeleted(proposal) {
+  if (proposal.can_delete === true) return true;
+  if (proposal.can_delete === false) return false;
+  if (proposal.status === 'claimed' || proposal.status === 'expired') return true;
+  const deadline = Date.parse(proposal.deadline);
+  return Number.isFinite(deadline) && deadline <= Date.now();
+}
+
 const FundingEditForm = ({ proposal, onSaved }) => {
   const { t } = useTranslation('paths');
+  const navigate = useNavigate();
   const { dayjs: dayjsLocale } = useDateLocales();
   const locked = proposal.status !== 'draft';
+  const canDelete = investigationCanBeDeleted(proposal);
   const initialDate = dayjs(proposal.deadline);
   const [deadlineValue, setDeadlineValue] = useState(initialDate.isValid() ? initialDate : null);
   const [generalError, setGeneralError] = useState('');
   const [notice, setNotice] = useState('');
   const [usdPerBch, setUsdPerBch] = useState(null);
   const [coverOpen, setCoverOpen] = useState(false);
+  const [deleteOpen, setDeleteOpen] = useState(false);
+  const [deleting, setDeleting] = useState(false);
   const {
     register,
     control,
@@ -162,6 +178,20 @@ const FundingEditForm = ({ proposal, onSaved }) => {
       setNotice(t('funding.saved'));
     } catch (err) {
       setGeneralError(err?.response?.data?.error || t('funding.saveError'));
+    }
+  };
+
+  const confirmDelete = async () => {
+    setGeneralError('');
+    setDeleting(true);
+    try {
+      await pathFundingApi.deleteProposal(proposal.id);
+      navigate('/knowledge_path/funding');
+    } catch (err) {
+      setDeleteOpen(false);
+      setGeneralError(err?.response?.data?.error || t('funding.deleteError'));
+    } finally {
+      setDeleting(false);
     }
   };
 
@@ -314,6 +344,42 @@ const FundingEditForm = ({ proposal, onSaved }) => {
           </Box>
         </CardContent>
       </Card>
+      {canDelete && (
+        <Card variant="outlined" sx={{ mt: 3, borderColor: 'error.light' }}>
+          <CardContent>
+            <Typography variant="h6" color="error" sx={{ fontWeight: 700, mb: 1 }}>
+              {t('edit.dangerZone')}
+            </Typography>
+            <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
+              {t('funding.deleteBody')}
+            </Typography>
+            <Button
+              variant="outlined"
+              color="error"
+              onClick={() => setDeleteOpen(true)}
+              disabled={deleting}
+            >
+              {t('funding.delete')}
+            </Button>
+          </CardContent>
+        </Card>
+      )}
+      <Dialog open={deleteOpen} onClose={() => !deleting && setDeleteOpen(false)} maxWidth="xs" fullWidth>
+        <DialogTitle>{t('funding.deleteTitle')}</DialogTitle>
+        <DialogContent>
+          <Typography variant="body2" color="text.secondary">
+            {t('funding.deleteBody')}
+          </Typography>
+        </DialogContent>
+        <DialogActions>
+          <Button onClick={() => setDeleteOpen(false)} disabled={deleting}>
+            {t('common.cancel')}
+          </Button>
+          <Button onClick={confirmDelete} disabled={deleting} color="error" variant="contained">
+            {deleting ? t('common.deleting') : t('funding.delete')}
+          </Button>
+        </DialogActions>
+      </Dialog>
       <ImageUploadModal
         open={coverOpen}
         handleClose={() => setCoverOpen(false)}

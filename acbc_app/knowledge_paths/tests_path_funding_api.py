@@ -684,3 +684,73 @@ class PathFundingApiTests(TestCase):
         self.assertEqual(refund.data['action'], 'refund')
         self.assertEqual(refund.data['nft']['amount_sats'], 10000)
         self.assertEqual(blocked.status_code, 400)
+
+    def test_an_open_investigation_with_a_future_deadline_cannot_be_deleted(self):
+        proposal = create_draft(
+            author=self.author,
+            title='Still open',
+            pitch='Pitch',
+            goal_sats=100000,
+            deadline=self.deadline,
+            author_payout_address=PAYOUT,
+        )
+        proposal.status = PathProposal.STATUS_OPEN
+        proposal.save(update_fields=['status'])
+        self.client.force_authenticate(self.author)
+        response = self.client.delete(
+            reverse('knowledge_paths:path-proposal-detail', args=[proposal.pk]),
+        )
+        self.assertEqual(response.status_code, 400, response.data)
+        proposal.refresh_from_db()
+        self.assertFalse(proposal.deleted)
+
+    def test_a_claimed_investigation_is_hidden_and_the_row_stays(self):
+        proposal = create_draft(
+            author=self.author,
+            title='Finished',
+            pitch='Pitch',
+            goal_sats=100000,
+            deadline=self.deadline,
+            author_payout_address=PAYOUT,
+        )
+        proposal.status = PathProposal.STATUS_CLAIMED
+        proposal.save(update_fields=['status'])
+        self.client.force_authenticate(self.author)
+        detail = self.client.get(reverse('knowledge_paths:path-proposal-detail', args=[proposal.pk]))
+        self.assertEqual(detail.status_code, 200, detail.data)
+        self.assertTrue(detail.data['can_delete'])
+        self.assertFalse(detail.data['deleted'])
+
+        deleted = self.client.delete(
+            reverse('knowledge_paths:path-proposal-detail', args=[proposal.pk]),
+        )
+        self.assertEqual(deleted.status_code, 204)
+        proposal.refresh_from_db()
+        self.assertTrue(proposal.deleted)
+        self.assertTrue(PathProposal.objects.filter(pk=proposal.pk).exists())
+
+        hidden = APIClient().get(reverse('knowledge_paths:path-proposal-detail', args=[proposal.pk]))
+        self.assertEqual(hidden.status_code, 404)
+        listed = APIClient().get(reverse('knowledge_paths:path-proposal-list'))
+        self.assertEqual(listed.status_code, 200)
+        self.assertFalse(any(item['id'] == proposal.pk for item in listed.data))
+
+    def test_an_investigation_past_its_deadline_can_be_deleted(self):
+        proposal = create_draft(
+            author=self.author,
+            title='Past due',
+            pitch='Pitch',
+            goal_sats=100000,
+            deadline=self.deadline,
+            author_payout_address=PAYOUT,
+        )
+        proposal.status = PathProposal.STATUS_EXPIRED
+        proposal.deadline = timezone.now() - timedelta(days=1)
+        proposal.save(update_fields=['status', 'deadline'])
+        self.client.force_authenticate(self.author)
+        response = self.client.delete(
+            reverse('knowledge_paths:path-proposal-detail', args=[proposal.pk]),
+        )
+        self.assertEqual(response.status_code, 204)
+        proposal.refresh_from_db()
+        self.assertTrue(proposal.deleted)
