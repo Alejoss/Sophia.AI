@@ -66,6 +66,10 @@ const pathFundingApi = {
     return response.data;
   },
 
+  deleteProposal: async (proposalId) => {
+    await axiosInstance.delete(`/knowledge_paths/proposals/${proposalId}/`);
+  },
+
   setPayoutAddress: async (proposalId, authorPayoutAddress) => {
     const response = await axiosInstance.patch(
       `/knowledge_paths/proposals/${proposalId}/`,

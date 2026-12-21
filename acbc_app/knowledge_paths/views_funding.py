@@ -32,8 +32,10 @@ from knowledge_paths.services.proposal_service import (
     ProposalError,
     create_draft,
     link_knowledge_path,
+    mark_proposal_deleted,
     network_cashaddr_prefix,
     open_proposal,
+    proposal_can_be_deleted,
     set_author_payout,
     set_proposal_cover,
     set_proposal_focal,
@@ -115,10 +117,12 @@ class ProposalListCreateView(APIView):
     def get(self, request):
         proposals = PathProposal.objects.select_related('author', 'knowledge_path').filter(
             status__in=_PUBLIC_STATUSES,
+            deleted=False,
         )
         if request.user.is_authenticated:
             mine = PathProposal.objects.select_related('author', 'knowledge_path').filter(
                 author=request.user,
+                deleted=False,
             )
             proposals = (proposals | mine).distinct()
         return Response([_payload(item, request) for item in proposals.order_by('-created_at')])
@@ -154,7 +158,7 @@ class ProposalDetailView(APIView):
     parser_classes = [MultiPartParser, FormParser, JSONParser]
 
     def get_permissions(self):
-        if self.request.method == 'PATCH':
+        if self.request.method in ('PATCH', 'DELETE'):
             return [IsAuthenticated()]
         return [AllowAny()]
 
@@ -167,7 +171,7 @@ class ProposalDetailView(APIView):
         return Response(_payload(proposal, request, include_pledges=True))
 
     def patch(self, request, proposal_id):
-        proposal = get_object_or_404(PathProposal, pk=proposal_id, author=request.user)
+        proposal = get_object_or_404(PathProposal, pk=proposal_id, author=request.user, deleted=False)
         try:
             if any(key in request.data for key in ('title', 'pitch', 'goal_sats', 'deadline')):
                 proposal = update_proposal(
@@ -211,6 +215,19 @@ class ProposalDetailView(APIView):
         except ProposalError as exc:
             return Response({'error': str(exc)}, status=status.HTTP_400_BAD_REQUEST)
         return Response(_payload(proposal, request, include_pledges=True))
+
+    def delete(self, request, proposal_id):
+        proposal = get_object_or_404(
+            PathProposal,
+            pk=proposal_id,
+            author=request.user,
+            deleted=False,
+        )
+        try:
+            mark_proposal_deleted(proposal)
+        except ProposalError as exc:
+            return Response({'error': str(exc)}, status=status.HTTP_400_BAD_REQUEST)
+        return Response(status=status.HTTP_204_NO_CONTENT)
 
 
 class ProposalCampaignView(APIView):
@@ -326,6 +343,7 @@ def _get_visible(request, proposal_id) -> PathProposal:
     proposal = get_object_or_404(
         PathProposal.objects.select_related('author', 'knowledge_path'),
         pk=proposal_id,
+        deleted=False,
     )
     if proposal.status in _PUBLIC_STATUSES:
         return proposal
@@ -374,6 +392,8 @@ def _payload(proposal: PathProposal, request, *, include_pledges: bool = False) 
         'settlement_txid': proposal.settlement_txid,
         'terms_hash': proposal.terms_hash,
         'constructor_args': constructor_args(proposal),
+        'deleted': proposal.deleted,
+        'can_delete': proposal_can_be_deleted(proposal),
     }
     if include_pledges:
         data['pledges'] = [

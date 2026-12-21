@@ -9,6 +9,8 @@ from knowledge_paths.services.proposal_service import (
     ProposalError,
     cancel_draft,
     claim_proposal,
+    mark_proposal_deleted,
+    proposal_can_be_deleted,
     confirm_pledge,
     create_draft,
     expire_if_due,
@@ -93,6 +95,31 @@ class PathProposalStateTests(TestCase):
         opened = self._open()
         with self.assertRaises(ProposalError):
             cancel_draft(opened)
+
+    def test_delete_is_only_available_when_claimed_or_past_the_deadline(self):
+        draft = self._draft()
+        self.assertFalse(proposal_can_be_deleted(draft, at=self.now))
+        with self.assertRaises(ProposalError):
+            mark_proposal_deleted(draft, at=self.now)
+
+        opened = self._open()
+        self.assertFalse(proposal_can_be_deleted(opened, at=self.now))
+
+        claimed = self._draft()
+        claimed.status = PathProposal.STATUS_CLAIMED
+        claimed.save(update_fields=['status'])
+        self.assertTrue(proposal_can_be_deleted(claimed, at=self.now))
+        hidden = mark_proposal_deleted(claimed, at=self.now)
+        self.assertTrue(hidden.deleted)
+        self.assertTrue(PathProposal.objects.filter(pk=claimed.pk).exists())
+
+        past = self._draft()
+        past.deadline = self.now - timedelta(days=1)
+        past.save(update_fields=['deadline'])
+        self.assertTrue(proposal_can_be_deleted(past, at=self.now))
+        mark_proposal_deleted(past, at=self.now)
+        past.refresh_from_db()
+        self.assertTrue(past.deleted)
 
     def test_open_keeps_the_pitch_without_a_knowledge_path(self):
         proposal = self._open()

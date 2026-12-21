@@ -95,8 +95,9 @@ class PathProposalAdmin(admin.ModelAdmin):
         'goal_sats',
         'raised_sats',
         'deadline',
+        'deleted',
     )
-    list_filter = ('status', 'deadline')
+    list_filter = ('status', 'deleted', 'deadline')
     search_fields = ('frozen_title', 'author__username', 'author_payout_address', 'campaign_txid')
     readonly_fields = (
         'knowledge_path',
@@ -117,6 +118,9 @@ class PathProposalAdmin(admin.ModelAdmin):
         'created_at',
         'updated_at',
     )
+
+    def has_delete_permission(self, request, obj=None):
+        return False
 
 
 @admin.register(PathPledge)
@@ -147,6 +151,9 @@ class PathPledgeAdmin(admin.ModelAdmin):
         'created_at',
         'updated_at',
     )
+
+    def has_delete_permission(self, request, obj=None):
+        return False
 
 
 @admin.register(KnowledgePathSnapshotAnchor)

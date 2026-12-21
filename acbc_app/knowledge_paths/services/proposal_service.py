@@ -105,6 +105,33 @@ def cancel_draft(proposal: PathProposal) -> PathProposal:
         return locked
 
 
+def proposal_can_be_deleted(proposal: PathProposal, *, at: datetime | None = None) -> bool:
+    """A campaign can be hidden only after it is claimed or its deadline has passed."""
+    if proposal.deleted:
+        return False
+    if proposal.status == PathProposal.STATUS_CLAIMED:
+        return True
+    moment = at or timezone.now()
+    if timezone.is_naive(moment):
+        moment = timezone.make_aware(moment, dt_timezone.utc)
+    return proposal.deadline <= moment or proposal.status == PathProposal.STATUS_EXPIRED
+
+
+def mark_proposal_deleted(proposal: PathProposal, *, at: datetime | None = None) -> PathProposal:
+    """Hide the investigation. The row and its pledges stay in the database."""
+    with transaction.atomic():
+        locked = _lock(proposal)
+        if locked.deleted:
+            return locked
+        if not proposal_can_be_deleted(locked, at=at):
+            raise ProposalError(
+                'Only a completed investigation, or one whose deadline has passed, can be deleted.',
+            )
+        locked.deleted = True
+        locked.save(update_fields=['deleted', 'updated_at'])
+        return locked
+
+
 def update_proposal(
     proposal: PathProposal,
     *,

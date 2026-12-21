@@ -65,6 +65,7 @@ Both models live on `knowledge_paths`, next to `KnowledgePathPurchase`.
 | `campaign_txid`, `campaign_vout` | Campaign coin. Empty until open. |
 | `contract_address`, `token_category` | Contract instance and the 32-byte CashToken category. Empty until open. |
 | `settlement_txid` | Author claim transaction. Empty until claimed. |
+| `deleted` | Soft delete. `false` while the investigation is on the site. The author can set it to `true` only after the campaign is claimed or the deadline has passed. The row and its pledges stay. |
 
 `PathPledge`
 
