@@ -693,12 +693,18 @@ class PathProposal(models.Model):
     contract_address = models.CharField(max_length=128, blank=True)
     token_category = models.CharField(max_length=64, blank=True)
     settlement_txid = models.CharField(max_length=64, blank=True)
+    deleted = models.BooleanField(
+        default=False,
+        help_text='Hidden from the site. The row stays so pledges and the campaign record remain.',
+    )
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 
     class Meta:
         app_label = 'knowledge_paths'
         ordering = ['-created_at']
+        verbose_name = 'crowdfunded investigation'
+        verbose_name_plural = 'crowdfunded investigations'
         constraints = [
             models.CheckConstraint(
                 check=models.Q(goal_sats__gt=0),
@@ -775,6 +781,8 @@ class PathPledge(models.Model):
     class Meta:
         app_label = 'knowledge_paths'
         ordering = ['created_at']
+        verbose_name = 'crowdfunded investigation pledge'
+        verbose_name_plural = 'crowdfunded investigation pledges'
         constraints = [
             models.CheckConstraint(
                 check=models.Q(amount_sats__gt=0),
