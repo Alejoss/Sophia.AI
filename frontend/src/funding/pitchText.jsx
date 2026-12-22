@@ -2,6 +2,24 @@ import { Box } from '@mui/material';
 
 const INLINE = /\*\*([^*]+)\*\*|__([^_]+)__|\*([^*\n]+)\*|_([^_\n]+)_/g;
 
+export const PITCH_PREVIEW_CHARS = 160;
+
+export function pitchPreview(source, maxChars = PITCH_PREVIEW_CHARS) {
+  const text = String(source || '')
+    .replace(/\r\n/g, '\n')
+    .replace(/\*\*([^*]+)\*\*|__([^_]+)__/g, (_, bold, under) => bold ?? under)
+    .replace(/\*([^*\n]+)\*|_([^_\n]+)_/g, (_, em, under) => em ?? under)
+    .replace(/^[-*]\s+/gm, '')
+    .replace(/\s+/g, ' ')
+    .trim();
+  if (!text) return '';
+  if (text.length <= maxChars) return text;
+  const sliced = text.slice(0, Math.max(1, maxChars - 1));
+  const lastSpace = sliced.lastIndexOf(' ');
+  const cut = lastSpace >= Math.floor(maxChars * 0.6) ? sliced.slice(0, lastSpace) : sliced;
+  return `${cut.trimEnd()}…`;
+}
+
 export function pitchBlocks(source) {
   const text = String(source || '').replace(/\r\n/g, '\n').trim();
   if (!text) return [];
