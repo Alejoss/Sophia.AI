@@ -18,8 +18,7 @@
     "textRequired": "The text content is required.",
     "error": "Could not create the publication.",
     "title": "Create new publication",
-    "details": "Publication details",
-    "textLabel": "Text content",
+    "details": "Description",
     "cancel": "Cancel",
     "creating": "Creating...",
     "submit": "Create publication"

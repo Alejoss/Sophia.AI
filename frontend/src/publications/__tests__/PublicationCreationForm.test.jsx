@@ -40,13 +40,22 @@ describe('PublicationCreationForm', () => {
     expect(mockCreatePublication).not.toHaveBeenCalled();
   });
 
+  it('shows the page title and description heading without the redundant text label', () => {
+    renderWithProviders(<PublicationCreationForm />);
+
+    expect(screen.getByRole('heading', { name: /crear nueva publicación/i })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: /descripción/i })).toBeInTheDocument();
+    expect(screen.queryByText(/contenido de texto/i)).not.toBeInTheDocument();
+    expect(screen.queryByText(/detalles de la publicación/i)).not.toBeInTheDocument();
+  });
+
   it('submits the expected payload and navigates on success', async () => {
     const user = userEvent.setup();
     mockCreatePublication.mockResolvedValue({ id: 1 });
 
     renderWithProviders(<PublicationCreationForm />);
 
-    await user.type(screen.getByLabelText(/contenido de texto/i), 'Mi primera publicación');
+    await user.type(screen.getByRole('textbox', { name: /descripción/i }), 'Mi primera publicación');
     await user.click(screen.getByRole('button', { name: /crear publicación/i }));
 
     await waitFor(() => {
@@ -67,7 +76,7 @@ describe('PublicationCreationForm', () => {
 
     renderWithProviders(<PublicationCreationForm />);
 
-    await user.type(screen.getByLabelText(/contenido de texto/i), 'Otra publicación');
+    await user.type(screen.getByRole('textbox', { name: /descripción/i }), 'Otra publicación');
     await user.click(screen.getByRole('button', { name: /crear publicación/i }));
 
     expect(await screen.findByText(/no se pudo crear la publicación/i)).toBeInTheDocument();
