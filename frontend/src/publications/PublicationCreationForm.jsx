@@ -85,7 +85,6 @@ const PublicationCreationForm = () => {
         <Box sx={{ p: 3 }}>
             <Typography
                 variant="h4"
-                color="#000"
                 gutterBottom
                 sx={{
                     fontSize: {
@@ -125,11 +124,11 @@ const PublicationCreationForm = () => {
                         multiline
                         minRows={5}
                         maxRows={24}
-                        label={t('create.textLabel')}
                         {...register('text_content')}
                         error={!!errors.text_content}
                         helperText={errors.text_content?.message}
                         required
+                        inputProps={{ 'aria-label': t('create.details') }}
                         sx={{ mb: 3 }}
                     />
 

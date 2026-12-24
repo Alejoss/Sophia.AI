@@ -18,8 +18,7 @@
     "textRequired": "El contenido de texto es requerido.",
     "error": "Error al crear la publicación.",
     "title": "Crear Nueva Publicación",
-    "details": "Detalles de la Publicación",
-    "textLabel": "Contenido de Texto",
+    "details": "Descripción",
     "cancel": "Cancelar",
     "creating": "Creando...",
     "submit": "Crear Publicación"
